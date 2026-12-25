@@ -2,6 +2,7 @@ import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CloudUploadRoundedIcon from "@mui/icons-material/CloudUploadRounded";
+import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import ShoppingCartRoundedIcon from "@mui/icons-material/ShoppingCartRounded";
 import SpeedRoundedIcon from "@mui/icons-material/SpeedRounded";
@@ -31,8 +32,12 @@ import {
 import { useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import UploadZone from "./UploadZone";
-import { quickLoadOrdersDataset, uploadOrderDataset } from "../services/api";
-import { formatCurrency, formatNumber } from "../utils/formatters";
+import {
+  downloadOrderSampleDataset,
+  quickLoadOrdersDataset,
+  uploadOrderDataset,
+} from "../services/api";
+import { formatNumber } from "../utils/formatters";
 
 const uploadChecklist = [
   {
@@ -63,19 +68,34 @@ const statusColorMap = {
   approved: "success",
 };
 
+const sampleOrderDatasets = [
+  { file: "orders_10k.csv", label: "10k Sample", rowsLabel: "10,000 rows" },
+  { file: "orders_50k.csv", label: "50k Sample", rowsLabel: "50,000 rows" },
+  { file: "orders_100k.csv", label: "100k Sample", rowsLabel: "100,000 rows" },
+  { file: "df_Orders.csv", label: "df_Orders", rowsLabel: "89,316 rows" },
+];
+
 const OrderUploadTab = () => {
   const theme = useTheme();
   const navigate = useNavigate();
 
   const [file, setFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isQuickLoading, setIsQuickLoading] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(null);
+  const [downloadingSample, setDownloadingSample] = useState(null);
   const [uploadStatus, setUploadStatus] = useState("");
   const [error, setError] = useState("");
   const [response, setResponse] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
 
   const handleFileSelect = (selected) => {
+    if (!selected) {
+      setFile(null);
+      setResponse(null);
+      setUploadStatus("");
+      setError("");
+      return;
+    }
     const fileList = Array.isArray(selected) ? selected : [selected];
     const invalidFile = fileList.find(
       (f) => !/\.(csv|tsv|xls|xlsx)$/i.test(f.name)
@@ -118,32 +138,55 @@ const OrderUploadTab = () => {
     }
   };
 
-  const handleQuickLoad = async () => {
-    setIsQuickLoading(true);
+  const handleQuickLoad = async (datasetName = "df_Orders.csv") => {
+    setLoadingSample(datasetName);
     setError("");
-    setUploadStatus("Directly streaming df_Orders.csv from server dataset folder...");
+    setUploadStatus(`Directly streaming ${datasetName} from server dataset folder...`);
 
     try {
-      const result = await quickLoadOrdersDataset();
+      const result = await quickLoadOrdersDataset(datasetName);
       setResponse(result);
-      setUploadStatus(result.message || "df_Orders loaded successfully in lightning speed.");
+      setUploadStatus(result.message || `${datasetName} loaded successfully.`);
     } catch (quickError) {
       setError(
         quickError?.response?.data?.detail ||
           quickError?.message ||
-          "Failed to load df_Orders from dataset folder."
+          `Failed to load ${datasetName} from dataset folder.`
       );
     } finally {
-      setIsQuickLoading(false);
+      setLoadingSample(null);
+    }
+  };
+
+  const handleDownloadSample = async (datasetName) => {
+    setDownloadingSample(datasetName);
+    setError("");
+    try {
+      await downloadOrderSampleDataset(datasetName);
+    } catch (dlError) {
+      setError(
+        dlError?.response?.data?.detail ||
+          dlError?.message ||
+          `Failed to download ${datasetName}.`
+      );
+    } finally {
+      setDownloadingSample(null);
     }
   };
 
   const stats = response?.stats;
   const previewRows = response?.preview?.sample || [];
+  const previewColumns =
+    stats?.columns && stats.columns.length > 0
+      ? stats.columns
+      : previewRows[0]
+      ? Object.keys(previewRows[0])
+      : [];
+  const isBusy = Boolean(loadingSample) || isUploading;
 
   return (
     <Grid container spacing={3}>
-      {/* 1-Click Fast Ingest Card */}
+      {/* 1-Click Sample Datasets & Fast Ingest Card */}
       <Grid item xs={12}>
         <Paper
           sx={{
@@ -152,61 +195,102 @@ const OrderUploadTab = () => {
             border: "1px solid",
             borderColor: alpha(theme.palette.primary.main, 0.2),
             borderRadius: 3.5,
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "flex-start", md: "center" },
-            justifyContent: "space-between",
-            gap: 2,
           }}
         >
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Box
-              sx={{
-                width: 48,
-                height: 48,
-                borderRadius: "16px",
-                display: "grid",
-                placeItems: "center",
-                backgroundColor: alpha(theme.palette.warning.main, 0.16),
-                color: theme.palette.warning.main,
-              }}
-            >
-              <BoltRoundedIcon sx={{ fontSize: 28 }} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                ⚡ 1-Click Instant Ingest: df_Orders.csv
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Load your repository dataset directly from <code>dataset/df_Orders.csv</code> (89,316 orders) in under 200ms with zero HTTP upload latency.
-              </Typography>
-            </Box>
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            alignItems={{ xs: "flex-start", md: "center" }}
+            justifyContent="space-between"
+            spacing={2}
+          >
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "16px",
+                  display: "grid",
+                  placeItems: "center",
+                  backgroundColor: alpha(theme.palette.warning.main, 0.16),
+                  color: theme.palette.warning.main,
+                  flexShrink: 0,
+                }}
+              >
+                <BoltRoundedIcon sx={{ fontSize: 28 }} />
+              </Box>
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                  Sample Orders CSV Datasets (10k / 50k / 100k) & Instant Ingest
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Load a sample orders CSV directly from <code>dataset/</code> or download one to test manual CSV upload below.
+                </Typography>
+              </Box>
+            </Stack>
           </Stack>
 
-          <Button
-            variant="contained"
-            color="primary"
-            size="large"
-            disabled={isQuickLoading || isUploading}
-            startIcon={
-              isQuickLoading ? (
-                <CircularProgress size={18} color="inherit" />
-              ) : (
-                <BoltRoundedIcon />
-              )
-            }
-            onClick={handleQuickLoad}
-            sx={{
-              fontWeight: 700,
-              px: 3,
-              py: 1.2,
-              borderRadius: "12px",
-              boxShadow: theme.shadows[3],
-              whiteSpace: "nowrap",
-            }}
+          <Stack
+            direction="row"
+            spacing={1.2}
+            flexWrap="wrap"
+            useFlexGap
+            sx={{ mt: 2 }}
           >
-            {isQuickLoading ? "Ingesting at Max Speed..." : "Fast Ingest df_Orders"}
-          </Button>
+            {sampleOrderDatasets.map((sample) => {
+              const isThisLoading = loadingSample === sample.file;
+              const isThisDownloading = downloadingSample === sample.file;
+              return (
+                <Stack
+                  key={sample.file}
+                  direction="row"
+                  spacing={0.5}
+                  alignItems="center"
+                >
+                  <Button
+                    variant={sample.file === "df_Orders.csv" ? "outlined" : "contained"}
+                    color="primary"
+                    size="small"
+                    disabled={isBusy}
+                    startIcon={
+                      isThisLoading ? (
+                        <CircularProgress size={14} color="inherit" />
+                      ) : (
+                        <BoltRoundedIcon fontSize="small" />
+                      )
+                    }
+                    onClick={() => handleQuickLoad(sample.file)}
+                    sx={{
+                      fontWeight: 700,
+                      borderRadius: "10px",
+                      textTransform: "none",
+                    }}
+                  >
+                    {isThisLoading ? "Ingesting..." : `${sample.label} (${sample.rowsLabel})`}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    color="inherit"
+                    size="small"
+                    disabled={Boolean(downloadingSample)}
+                    onClick={() => handleDownloadSample(sample.file)}
+                    title={`Download ${sample.file}`}
+                    sx={{
+                      minWidth: 34,
+                      px: 1,
+                      borderRadius: "10px",
+                      borderColor: "divider",
+                    }}
+                  >
+                    {isThisDownloading ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : (
+                      <DownloadRoundedIcon fontSize="small" />
+                    )}
+                  </Button>
+                </Stack>
+              );
+            })}
+          </Stack>
         </Paper>
       </Grid>
 
@@ -228,42 +312,36 @@ const OrderUploadTab = () => {
 
       {/* Upload Checklist & Info */}
       <Grid item xs={12} lg={5}>
-        <Paper sx={{ p: 2.8, height: "100%", borderRadius: 3.5 }}>
-          <Typography variant="h6">Orders ingestion workflow</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-            Orders dataset connects customer transaction frequencies, recency intervals, order fulfillment statuses, and basket totals into real-time operational views.
-          </Typography>
+        <div className="dh-card" style={{ height: "100%" }}>
+          <div className="dh-card__inner" style={{ height: "100%" }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 620, letterSpacing: "-0.02em" }}>
+              Orders ingestion workflow
+            </Typography>
+            <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.7, lineHeight: 1.45 }}>
+              Orders dataset connects customer transaction frequencies, recency intervals, order fulfillment statuses, and basket totals into real-time operational views.
+            </Typography>
 
-          <Stack spacing={1.7} sx={{ mt: 2.5 }}>
-            {uploadChecklist.map((item) => {
-              const Icon = item.icon;
+            <Stack spacing={1} sx={{ mt: 2 }}>
+              {uploadChecklist.map((item) => {
+                const Icon = item.icon;
 
-              return (
-                <Stack
-                  key={item.title}
-                  direction="row"
-                  spacing={1.5}
-                  sx={{
-                    p: 1.7,
-                    borderRadius: 3,
-                    border: "1px solid",
-                    borderColor: "divider",
-                  }}
-                >
-                  <Icon color="primary" />
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                      {item.detail}
-                    </Typography>
-                  </Box>
-                </Stack>
-              );
-            })}
-          </Stack>
-        </Paper>
+                return (
+                  <div key={item.title} className="dh-checklist-item">
+                    <Icon sx={{ color: "var(--ag-folder)", fontSize: 20, mt: 0.2 }} />
+                    <Box>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
+                        {item.title}
+                      </Typography>
+                      <Typography className="dh-muted" sx={{ fontSize: 12.5, mt: 0.35, lineHeight: 1.4 }}>
+                        {item.detail}
+                      </Typography>
+                    </Box>
+                  </div>
+                );
+              })}
+            </Stack>
+          </div>
+        </div>
       </Grid>
 
       {/* Success Metrics Banner */}
@@ -430,7 +508,7 @@ const OrderUploadTab = () => {
                   <Table size="small" stickyHeader>
                     <TableHead>
                       <TableRow>
-                        {stats.columns?.map((col) => (
+                        {previewColumns.map((col) => (
                           <TableCell key={col} sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
                             {col}
                           </TableCell>
@@ -440,7 +518,7 @@ const OrderUploadTab = () => {
                     <TableBody>
                       {previewRows.map((row, idx) => (
                         <TableRow key={idx} hover>
-                          {stats.columns?.map((col) => (
+                          {previewColumns.map((col) => (
                             <TableCell key={col} sx={{ fontSize: "0.82rem", whiteSpace: "nowrap" }}>
                               {String(row[col] ?? "")}
                             </TableCell>

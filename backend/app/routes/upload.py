@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, Depends
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile, Depends
+from fastapi.responses import FileResponse
 
 import numpy as np
 import pandas as pd
@@ -605,7 +606,13 @@ def _process_order_frame(
         cid = str(row.get(cust_id_col, f"CUST-{idx}"))
         st = str(row.get(status_col, "delivered")).lower() if status_col else "delivered"
         dt = str(row.get(date_col, "")) if date_col else ""
-        amt = float(row.get(amount_col, 125.0)) if amount_col else 125.0
+        raw_amt = row.get(amount_col, 125.0) if amount_col else 125.0
+        try:
+            amt = float(raw_amt)
+            if pd.isna(amt):
+                amt = 0.0
+        except (TypeError, ValueError):
+            amt = 0.0
 
         formatted_orders.append({
             "id": oid,
@@ -660,6 +667,7 @@ def _process_order_frame(
         "stats": {
             "totalOrders": total_rows,
             "totalColumns": total_cols,
+            "columns": list(df.columns),
             "uniqueCustomers": unique_customers,
             "totalRevenue": total_revenue,
             "avgOrderValue": avg_order_value,
@@ -734,32 +742,61 @@ async def upload_orders_dataset(
         raise HTTPException(status_code=500, detail=f"Failed to ingest orders: {str(exc)}") from exc
 
 
+ALLOWED_ORDER_SAMPLE_DATASETS = {
+    "df_Orders.csv",
+    "orders_10k.csv",
+    "orders_50k.csv",
+    "orders_100k.csv",
+}
+
+
+def _resolve_order_dataset_path(dataset_name: str) -> Path:
+    if dataset_name not in ALLOWED_ORDER_SAMPLE_DATASETS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported sample dataset '{dataset_name}'. Allowed: {', '.join(sorted(ALLOWED_ORDER_SAMPLE_DATASETS))}",
+        )
+
+    candidate_paths = [
+        Path.cwd() / "dataset" / dataset_name,
+        Path(__file__).resolve().parents[2] / "dataset" / dataset_name,
+        Path(__file__).resolve().parents[3] / "dataset" / dataset_name,
+    ]
+    for p in candidate_paths:
+        if p.exists():
+            return p
+
+    raise HTTPException(status_code=404, detail=f"dataset/{dataset_name} not found on server.")
+
+
+@router.get("/upload-orders/sample/{dataset_name}")
+async def download_order_sample_dataset(
+    dataset_name: str,
+    current_user: ClerkUser = Depends(get_current_user),
+) -> FileResponse:
+    file_path = _resolve_order_dataset_path(dataset_name)
+    return FileResponse(
+        path=file_path,
+        media_type="text/csv",
+        filename=dataset_name,
+    )
+
+
 @router.post("/upload-orders/quick-load")
 async def quick_load_orders(
     request: Request,
+    dataset: str = Query(default="df_Orders.csv"),
     current_user: ClerkUser = Depends(get_current_user),
 ) -> dict:
-    candidate_paths = [
-        Path.cwd() / "dataset" / "df_Orders.csv",
-        Path(__file__).resolve().parents[2] / "dataset" / "df_Orders.csv",
-        Path(__file__).resolve().parents[3] / "dataset" / "df_Orders.csv",
-    ]
-    file_path = None
-    for p in candidate_paths:
-        if p.exists():
-            file_path = p
-            break
+    file_path = _resolve_order_dataset_path(dataset)
 
-    if not file_path:
-        raise HTTPException(status_code=404, detail="dataset/df_Orders.csv not found on server.")
-
-    logger.info("orders_quick_load_started", extra={"path": str(file_path)})
+    logger.info("orders_quick_load_started", extra={"path": str(file_path), "dataset": dataset})
 
     def _read_and_process():
         df = pd.read_csv(file_path)
         return _process_order_frame(
             df=df,
-            file_name="df_Orders.csv",
+            file_name=dataset,
             file_size=file_path.stat().st_size,
             repository=getattr(request.app.state, "dataset_repository", None),
             app_state=getattr(request.app, "state", None),

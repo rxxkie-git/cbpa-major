@@ -7,7 +7,6 @@ import {
   alpha,
   AppBar,
   Box,
-  Button,
   Chip,
   IconButton,
   Stack,
@@ -20,8 +19,9 @@ import { Link as RouterLink, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/clerk-react";
 import { getDateLabel } from "../utils/formatters";
 import { getRouteDetails } from "../utils/navigation";
+import "./DataHubGate.css";
 
-// Top navigation keeps context visible and exposes the theme toggle on every page.
+// Monochrome AgentGate top navigation bar.
 const Navbar = ({ drawerWidth, mode, onMenuClick, onToggleTheme }) => {
   const theme = useTheme();
   const location = useLocation();
@@ -35,16 +35,18 @@ const Navbar = ({ drawerWidth, mode, onMenuClick, onToggleTheme }) => {
       sx={{
         width: { sm: `calc(100% - ${drawerWidth}px)` },
         ml: { sm: `${drawerWidth}px` },
-        backgroundColor: alpha(theme.palette.background.default, 0.88),
+        backgroundColor: alpha(theme.palette.background.default, 0.86),
         backdropFilter: "blur(18px)",
         borderBottom: "1px solid",
         borderColor: "divider",
-        color: "text.primary", // Explicitly set text color just in case
+        color: "text.primary",
       }}
     >
       <Toolbar
+        className="dh-shell"
+        style={{ colorScheme: theme.palette.mode }}
         sx={{
-          minHeight: { xs: "84px", md: "96px" },
+          minHeight: { xs: "76px", md: "84px" },
           px: { xs: 2, md: 3.5 },
           gap: 2,
         }}
@@ -59,13 +61,13 @@ const Navbar = ({ drawerWidth, mode, onMenuClick, onToggleTheme }) => {
         </IconButton>
 
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="h5" sx={{ fontSize: { xs: "1.2rem", md: "1.45rem" } }}>
+          <Typography variant="h5" sx={{ fontSize: { xs: "1.15rem", md: "1.35rem" } }}>
             {routeDetails.title}
           </Typography>
           <Typography
             variant="body2"
             color="text.secondary"
-            sx={{ mt: 0.5, maxWidth: 720, display: { xs: "none", md: "block" } }}
+            sx={{ mt: 0.3, maxWidth: 720, display: { xs: "none", md: "block" } }}
           >
             {routeDetails.subtitle}
           </Typography>
@@ -73,36 +75,29 @@ const Navbar = ({ drawerWidth, mode, onMenuClick, onToggleTheme }) => {
 
         <Stack direction="row" spacing={1.25} alignItems="center">
           <Chip
-            icon={<TuneRoundedIcon />}
+            icon={<TuneRoundedIcon sx={{ fontSize: 16 }} />}
             label={`Mock API - ${getDateLabel()}`}
-            sx={{
-              display: { xs: "none", lg: "inline-flex" },
-              backgroundColor: alpha(theme.palette.primary.main, 0.12),
-            }}
+            sx={{ display: { xs: "none", lg: "inline-flex" } }}
           />
 
-          <Button
-            component={RouterLink}
+          <RouterLink
             to="/upload"
-            variant="contained"
-            startIcon={<RocketLaunchRoundedIcon />}
-            sx={{ display: { xs: "none", md: "inline-flex" } }}
+            className="dh-tap dh-tap--primary"
+            style={{ height: 38, padding: "0 14px", display: "inline-flex" }}
           >
-            New Upload
-          </Button>
+            <RocketLaunchRoundedIcon sx={{ fontSize: 16 }} />
+            <span>New Upload</span>
+          </RouterLink>
 
           <Tooltip title={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}>
-            <IconButton
-              color="inherit"
+            <button
+              type="button"
+              className="dh-tap dh-tap--secondary dh-tap--icon"
               onClick={onToggleTheme}
-              sx={{
-                backgroundColor: alpha(theme.palette.common.white, mode === "light" ? 0.78 : 0.04),
-                border: "1px solid",
-                borderColor: "divider",
-              }}
+              aria-label="Toggle theme"
             >
-              {mode === "light" ? <DarkModeRoundedIcon /> : <LightModeRoundedIcon />}
-            </IconButton>
+              {mode === "light" ? <DarkModeRoundedIcon sx={{ fontSize: 18 }} /> : <LightModeRoundedIcon sx={{ fontSize: 18 }} />}
+            </button>
           </Tooltip>
           <UserButton afterSignOutUrl="/" />
         </Stack>
@@ -112,5 +107,3 @@ const Navbar = ({ drawerWidth, mode, onMenuClick, onToggleTheme }) => {
 };
 
 export default Navbar;
-
-

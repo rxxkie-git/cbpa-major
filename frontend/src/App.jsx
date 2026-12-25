@@ -38,7 +38,7 @@ const App = () => {
       <ApiInterceptorSetup />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<Landing mode={mode} onToggleTheme={toggleMode} />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout mode={mode} onToggleTheme={toggleMode} />}>

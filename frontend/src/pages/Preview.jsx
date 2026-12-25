@@ -11,7 +11,7 @@ import PageHeader from "../components/PageHeader";
 import useApiData from "../hooks/useApiData";
 import { getPreviewData } from "../services/api";
 import { getDatasetId } from "../utils/storage";
-import { formatCurrency, getSegmentColor } from "../utils/formatters";
+import { formatCurrency, getSegmentColor, isMissingValue } from "../utils/formatters";
 
 const emptyPreview = {
   rows: [],
@@ -69,10 +69,17 @@ const Preview = () => {
     avgOrderValue: (value) => formatCurrency(value),
   };
 
-  const columns = data.columns.map((column) => ({
-    ...column,
-    render: renderers[column.id],
-  }));
+  const columns = data.columns
+    .filter((column) => {
+      if (column.id !== "preferredChannel" && column.id !== "channel") {
+        return true;
+      }
+      return data.rows.some((row) => !isMissingValue(row[column.id]));
+    })
+    .map((column) => ({
+      ...column,
+      render: renderers[column.id],
+    }));
 
   return (
     <Box>

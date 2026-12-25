@@ -2,8 +2,10 @@ import ArrowOutwardRoundedIcon from "@mui/icons-material/ArrowOutwardRounded";
 import AutoGraphRoundedIcon from "@mui/icons-material/AutoGraphRounded";
 import BubbleChartRoundedIcon from "@mui/icons-material/BubbleChartRounded";
 import CloudUploadRoundedIcon from "@mui/icons-material/CloudUploadRounded";
+import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import InventoryRoundedIcon from "@mui/icons-material/InventoryRounded";
+import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import {
   alpha,
   AppBar,
@@ -12,375 +14,565 @@ import {
   Chip,
   Container,
   Grid,
+  IconButton,
   Paper,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
   useTheme,
 } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { SignInButton, useAuth } from "@clerk/clerk-react";
-import heroGraphic from "../assets/analytics-hero.svg";
 import { landingQuickLinks } from "../utils/navigation";
+
+const workflowSteps = [
+  {
+    step: "01",
+    title: "Ingest & Validate",
+    description:
+      "Upload CSV or Excel transaction files in Data Hub with instant schema checks and raw record preview.",
+  },
+  {
+    step: "02",
+    title: "RFM + K-Means Engine",
+    description:
+      "Automatically score Recency, Frequency, and Monetary value, then group customers with silhouette-verified clusters.",
+  },
+  {
+    step: "03",
+    title: "Insights & Stock Action",
+    description:
+      "Turn segment behavior into retention recommendations, product demand forecasts, and inventory controls.",
+  },
+];
 
 const highlights = [
   {
     title: "RFM-Driven Profiling",
     description:
-      "Recency, frequency, and monetary behavior are translated into clean, comparable customer signals.",
+      "Recency, frequency, and monetary signals are normalized into clean, comparable customer metrics across every cohort.",
     icon: AutoGraphRoundedIcon,
   },
   {
-    title: "K-Means Clustering",
+    title: "K-Means Cluster Diagnostics",
     description:
-      "Unsupervised learning groups customers into meaningful cohorts that support strategy and targeting.",
+      "Unsupervised clustering surfaces distinct buyer personas backed by silhouette scoring and centroid breakdowns.",
     icon: BubbleChartRoundedIcon,
   },
   {
-    title: "Actionable Recommendations",
+    title: "Demand, Orders & Inventory",
     description:
-      "The interface connects model output to marketing, retention, and growth opportunities.",
+      "Connect customer behavior directly to order tracking, product movement analysis, and real-time stock management.",
     icon: InsightsRoundedIcon,
   },
 ];
 
-const STAT_ACCENTS = [
-  { color: "#14B8A6", glow: "rgba(20,184,166,0.25)" },
-  { color: "#2563EB", glow: "rgba(37,99,235,0.25)" },
-  { color: "#7C3AED", glow: "rgba(124,58,237,0.25)" },
+const previewSegments = [
+  { name: "Champions", share: "34%", width: "78%" },
+  { name: "Loyal Buyers", share: "29%", width: "64%" },
+  { name: "Promising", share: "22%", width: "48%" },
+  { name: "At Risk", share: "15%", width: "32%" },
 ];
 
-const landingStats = [
-  { value: "4", label: "Customer clusters surfaced" },
-  { value: "0.68", label: "Silhouette score in mock results" },
-  { value: "48", label: "Customer records in demo dataset" },
-];
-
-// Public-facing landing page introduces the project before the analytics shell takes over.
-const Landing = () => {
+// Public-facing landing page styled to match the CBPA Studio monochrome workspace.
+const Landing = ({ mode = "dark", onToggleTheme }) => {
   const theme = useTheme();
   const { isSignedIn } = useAuth();
+  const isDark = theme.palette.mode === "dark";
+  const ink = theme.palette.text.primary;
+  const muted = theme.palette.text.secondary;
+  const border = theme.palette.divider;
+  const surface = theme.palette.background.paper;
+  const raised = isDark ? "#232327" : "#ffffff";
+
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        background:
-          "radial-gradient(circle at top left, rgba(20,184,166,0.16), transparent 30%), radial-gradient(circle at top right, rgba(37,99,235,0.16), transparent 30%), linear-gradient(180deg, #07111F 0%, #081321 100%)",
+        backgroundColor: theme.palette.background.default,
+        color: ink,
+        position: "relative",
+        overflowX: "hidden",
+        backgroundImage: isDark
+          ? "radial-gradient(circle at 18% 0%, rgba(255,255,255,0.06), transparent 36%), radial-gradient(circle at 85% 12%, rgba(255,255,255,0.04), transparent 32%)"
+          : "radial-gradient(circle at 18% 0%, rgba(24,24,27,0.05), transparent 38%), radial-gradient(circle at 85% 12%, rgba(24,24,27,0.04), transparent 34%)",
       }}
     >
-      <Box sx={{ pb: { xs: 8, md: 12 } }}>
-        <AppBar
-          position="static"
-          elevation={0}
-          sx={{ backgroundColor: "transparent", boxShadow: "none" }}
-        >
-          <Toolbar sx={{ px: { xs: 2, md: 4 } }}>
+      {/* Top Navigation */}
+      <AppBar
+        position="sticky"
+        elevation={0}
+        sx={{
+          backgroundColor: alpha(theme.palette.background.default, 0.8),
+          backdropFilter: "blur(14px)",
+          borderBottom: `1px solid ${border}`,
+          boxShadow: "none",
+        }}
+      >
+        <Container maxWidth="xl">
+          <Toolbar disableGutters sx={{ py: 1, gap: 2 }}>
             <Stack
               direction="row"
-              spacing={1.4}
+              spacing={1.5}
               alignItems="center"
               sx={{ flexGrow: 1 }}
             >
               <Box
                 sx={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: "14px",
+                  width: 40,
+                  height: 40,
+                  borderRadius: "12px",
                   display: "grid",
                   placeItems: "center",
-                  background: "linear-gradient(135deg, #14B8A6, #2563EB)",
-                  color: "#fff",
+                  backgroundColor: ink,
+                  color: theme.palette.primary.contrastText,
                 }}
               >
-                <AutoGraphRoundedIcon />
+                <AutoGraphRoundedIcon fontSize="small" />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ color: "#E7EEF8" }}>
-                  Customer Buying Pattern Analysis
+                <Typography
+                  variant="subtitle1"
+                  sx={{ fontWeight: 700, lineHeight: 1.2, color: ink }}
+                >
+                  CBPA Studio
                 </Typography>
-                <Typography variant="body2" sx={{ color: "rgba(231,238,248,0.68)" }}>
-                  Analytics Dashboard
+                <Typography variant="caption" sx={{ color: muted }}>
+                  RFM + K-Means Intelligence
                 </Typography>
               </Box>
             </Stack>
 
-            <Stack direction="row" spacing={1.25}>
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              sx={{ display: { xs: "none", md: "flex" } }}
+            >
               <Button
-                onClick={() => {
-                  document.getElementById("features-section")?.scrollIntoView({ behavior: "smooth" });
-                }}
-                sx={{ color: "#E7EEF8", display: { xs: "none", md: "inline-flex" } }}
+                onClick={() => scrollToSection("workflow-section")}
+                sx={{ color: muted, "&:hover": { color: ink } }}
               >
-                About
+                Workflow
               </Button>
+              <Button
+                onClick={() => scrollToSection("features-section")}
+                sx={{ color: muted, "&:hover": { color: ink } }}
+              >
+                Capabilities
+              </Button>
+              <Button
+                onClick={() => scrollToSection("workspace-section")}
+                sx={{ color: muted, "&:hover": { color: ink } }}
+              >
+                Workspace
+              </Button>
+            </Stack>
+
+            <Stack direction="row" spacing={1.25} alignItems="center">
+              {onToggleTheme && (
+                <Tooltip title={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}>
+                  <IconButton
+                    onClick={onToggleTheme}
+                    size="small"
+                    sx={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: "12px",
+                      border: `1px solid ${border}`,
+                      backgroundColor: surface,
+                      color: ink,
+                    }}
+                  >
+                    {mode === "dark" ? (
+                      <LightModeRoundedIcon fontSize="small" />
+                    ) : (
+                      <DarkModeRoundedIcon fontSize="small" />
+                    )}
+                  </IconButton>
+                </Tooltip>
+              )}
+
               {isSignedIn ? (
-                <Button component={RouterLink} to="/dashboard" variant="contained">
+                <Button
+                  component={RouterLink}
+                  to="/dashboard"
+                  variant="contained"
+                  endIcon={<ArrowOutwardRoundedIcon fontSize="small" />}
+                  sx={{ borderRadius: "999px", px: 2.5 }}
+                >
                   Open Dashboard
                 </Button>
               ) : (
                 <SignInButton mode="modal">
-                  <Button variant="contained">Sign In</Button>
+                  <Button
+                    variant="contained"
+                    endIcon={<ArrowOutwardRoundedIcon fontSize="small" />}
+                    sx={{ borderRadius: "999px", px: 2.5 }}
+                  >
+                    Sign In
+                  </Button>
                 </SignInButton>
               )}
             </Stack>
           </Toolbar>
-        </AppBar>
+        </Container>
+      </AppBar>
 
-        <Container maxWidth="xl">
-          <Grid
-            container
-            spacing={4}
-            alignItems="center"
-            sx={{ pt: { xs: 4, md: 8 } }}
-          >
-            <Grid item xs={12} md={6}>
-              <Chip
-                label="React + Material UI + Recharts"
-                sx={{
-                  color: "#E7EEF8",
-                  backgroundColor: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(148, 163, 184, 0.14)",
-                }}
-              />
+      {/* Hero Section */}
+      <Container maxWidth="xl" sx={{ pt: { xs: 6, md: 10 }, pb: { xs: 6, md: 10 } }}>
+        <Grid container spacing={{ xs: 5, md: 6 }} alignItems="center">
+          <Grid item xs={12} md={6}>
+            <Chip
+              label="CUSTOMER BUYING PATTERN ANALYSIS"
+              size="small"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                fontSize: "0.7rem",
+                color: ink,
+                backgroundColor: surface,
+                border: `1px solid ${border}`,
+                borderRadius: "999px",
+                px: 1,
+                height: 30,
+              }}
+            />
 
-              <Typography
-                variant="h1"
-                sx={{
-                  mt: 2.5,
-                  color: "#F8FBFF",
-                  fontSize: { xs: "2.6rem", md: "4.1rem" },
-                  lineHeight: 1.04,
-                  maxWidth: 640,
-                }}
-              >
-                Discover buying patterns with a modern ML analytics workspace.
-              </Typography>
+            <Typography
+              variant="h1"
+              sx={{
+                mt: 2.5,
+                color: ink,
+                fontSize: { xs: "2.4rem", sm: "3.1rem", md: "3.85rem" },
+                lineHeight: 1.05,
+                maxWidth: 620,
+              }}
+            >
+              Turn raw transactions into customer intelligence.
+            </Typography>
 
-              <Typography
-                variant="h6"
-                sx={{
-                  mt: 2.5,
-                  color: "rgba(231,238,248,0.78)",
-                  fontWeight: 500,
-                  maxWidth: 640,
-                  lineHeight: 1.7,
-                }}
-              >
-                This frontend presents RFM analysis, K-Means clustering, customer segmentation,
-                and decision-ready insights in a clean dashboard experience.
-              </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                mt: 2.5,
+                color: muted,
+                fontSize: { xs: "1rem", md: "1.1rem" },
+                lineHeight: 1.7,
+                maxWidth: 560,
+              }}
+            >
+              Upload your retail dataset, run RFM scoring and K-Means clustering,
+              forecast product demand, and manage inventory in one unified studio.
+            </Typography>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 3.5 }}>
-                {isSignedIn ? (
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1.5}
+              sx={{ mt: 4 }}
+            >
+              {isSignedIn ? (
+                <Button
+                  component={RouterLink}
+                  to="/dashboard"
+                  variant="contained"
+                  size="large"
+                  endIcon={<ArrowOutwardRoundedIcon />}
+                  sx={{ borderRadius: "999px", py: 1.35, px: 3 }}
+                >
+                  Open Dashboard
+                </Button>
+              ) : (
+                <SignInButton mode="modal">
                   <Button
-                    component={RouterLink}
-                    to="/dashboard"
                     variant="contained"
                     size="large"
                     endIcon={<ArrowOutwardRoundedIcon />}
+                    sx={{ borderRadius: "999px", py: 1.35, px: 3 }}
                   >
-                    Explore Analytics
+                    Get Started
                   </Button>
-                ) : (
-                  <SignInButton mode="modal">
-                    <Button
-                      variant="contained"
-                      size="large"
-                      endIcon={<ArrowOutwardRoundedIcon />}
-                    >
-                      Explore Analytics
-                    </Button>
-                  </SignInButton>
-                )}
-                <Button
-                  component={RouterLink}
-                  to="/inventory"
-                  variant="contained"
-                  size="large"
-                  startIcon={<InventoryRoundedIcon />}
-                  sx={{
-                    background: "linear-gradient(135deg, #10B981 0%, #059669 100%)",
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                    },
-                  }}
-                >
-                  Manage Inventory
-                </Button>
-                <Button
-                  component={RouterLink}
-                  to="/upload"
-                  variant="outlined"
-                  size="large"
-                  startIcon={<CloudUploadRoundedIcon />}
-                  sx={{ color: "#E7EEF8", borderColor: "rgba(231,238,248,0.28)" }}
-                >
-                  Upload Dataset
-                </Button>
-              </Stack>
+                </SignInButton>
+              )}
 
+              <Button
+                component={RouterLink}
+                to="/upload"
+                variant="outlined"
+                size="large"
+                startIcon={<CloudUploadRoundedIcon />}
+                sx={{ borderRadius: "999px", py: 1.35, px: 2.75 }}
+              >
+                Upload Dataset
+              </Button>
+
+              <Button
+                component={RouterLink}
+                to="/inventory"
+                variant="outlined"
+                size="large"
+                startIcon={<InventoryRoundedIcon />}
+                sx={{ borderRadius: "999px", py: 1.35, px: 2.75 }}
+              >
+                Inventory
+              </Button>
+            </Stack>
+
+            <Stack
+              direction="row"
+              spacing={3}
+              flexWrap="wrap"
+              useFlexGap
+              sx={{
+                mt: 5,
+                pt: 3.5,
+                borderTop: `1px solid ${border}`,
+              }}
+            >
+              {[
+                { value: "RFM + K-Means", label: "Automated cohort engine" },
+                { value: "10 Modules", label: "End-to-end analytics suite" },
+                { value: "CSV / XLSX", label: "Instant dataset ingestion" },
+              ].map((item) => (
+                <Box key={item.label} sx={{ minWidth: 140 }}>
+                  <Typography variant="h6" sx={{ color: ink, fontWeight: 700 }}>
+                    {item.value}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: muted, mt: 0.25 }}>
+                    {item.label}
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
+          </Grid>
+
+          {/* Studio Preview Card */}
+          <Grid item xs={12} md={6}>
+            <Paper
+              sx={{
+                p: { xs: 2.5, md: 3.5 },
+                borderRadius: "24px",
+                backgroundColor: surface,
+                border: `1px solid ${border}`,
+                position: "relative",
+              }}
+            >
               <Stack
                 direction="row"
-                spacing={1.25}
-                flexWrap="wrap"
-                useFlexGap
-                sx={{ mt: 3.5 }}
+                justifyContent="space-between"
+                alignItems="center"
+                sx={{ pb: 2.5, borderBottom: `1px solid ${border}` }}
               >
-                {landingStats.map((stat, i) => {
-                  const accent = STAT_ACCENTS[i];
-                  return (
-                    <Paper
-                      key={stat.label}
-                      sx={{
-                        minWidth: 158,
-                        px: 2.2,
-                        py: 2,
-                        borderRadius: "16px",
-                        color: "#F8FBFF",
-                        background: `linear-gradient(145deg, rgba(0,0,0,0.72), rgba(0,0,0,0.55))`,
-                        border: `1px solid ${accent.color}44`,
-                        borderTop: `3px solid ${accent.color}`,
-                        boxShadow: `0 4px 24px ${accent.glow}`,
-                        backdropFilter: "blur(12px)",
-                        transition: "transform 0.22s ease, box-shadow 0.22s ease",
-                        "&:hover": {
-                          transform: "translateY(-5px)",
-                          boxShadow: `0 12px 36px ${accent.glow}, 0 0 0 1px ${accent.color}66`,
-                        },
-                      }}
-                    >
-                      <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 800, color: accent.color }}
-                      >
-                        {stat.value}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        sx={{ color: "rgba(231,238,248,0.68)", mt: 0.5, lineHeight: 1.5 }}
-                      >
-                        {stat.label}
-                      </Typography>
-                    </Paper>
-                  );
-                })}
-              </Stack>
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <Box
-                component="img"
-                src={heroGraphic}
-                alt="Analytics dashboard illustration"
-                className="float-card"
-                sx={{
-                  width: "100%",
-                  maxWidth: 700,
-                  display: "block",
-                  mx: "auto",
-                  filter: "drop-shadow(0 34px 60px rgba(8,17,29,0.32))",
-                }}
-              />
-            </Grid>
-          </Grid>
-          <Grid id="features-section" container spacing={3} sx={{ mt: { xs: 4, md: 6 } }}>
-            {highlights.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Grid item xs={12} md={4} key={item.title}>
-                  <Paper
-                    className="fade-up"
+                <Stack direction="row" spacing={1.25} alignItems="center">
+                  <Box
                     sx={{
-                      p: 3,
-                      height: "100%",
-                      background: "#000000",
-                      border: "1px solid rgba(148,163,184,0.12)",
-                      cursor: "default",
-                      transition: "transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease",
-                      "&:hover": {
-                        transform: "translateY(-6px)",
-                        background: "linear-gradient(145deg, rgba(20,184,166,0.12), rgba(37,99,235,0.10))",
-                        borderColor: "rgba(20,184,166,0.45)",
-                        boxShadow: "0 16px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(20,184,166,0.18), 0 0 24px rgba(20,184,166,0.12)",
-                      },
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      backgroundColor: "#149766",
                     }}
-                  >
+                  />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: ink }}>
+                    CBPA Studio · Workspace Preview
+                  </Typography>
+                </Stack>
+                <Chip
+                  label="Silhouette 0.68"
+                  size="small"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    backgroundColor: raised,
+                    color: ink,
+                    border: `1px solid ${border}`,
+                  }}
+                />
+              </Stack>
+
+              <Grid container spacing={1.75} sx={{ mt: 1.5 }}>
+                {[
+                  { label: "Active Customers", value: "4,372", delta: "+12.4%" },
+                  { label: "Total Revenue", value: "$891.1K", delta: "+8.9%" },
+                  { label: "Clusters Found", value: "4 Cohorts", delta: "Optimal K" },
+                ].map((kpi) => (
+                  <Grid item xs={12} sm={4} key={kpi.label}>
                     <Box
                       sx={{
-                        width: 54,
-                        height: 54,
-                        borderRadius: "18px",
-                        display: "grid",
-                        placeItems: "center",
-                        color: "primary.main",
-                        backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                        p: 2,
+                        borderRadius: "16px",
+                        backgroundColor: raised,
+                        border: `1px solid ${border}`,
                       }}
                     >
-                      <Icon />
+                      <Typography variant="caption" sx={{ color: muted }}>
+                        {kpi.label}
+                      </Typography>
+                      <Typography variant="h6" sx={{ color: ink, mt: 0.5, fontWeight: 700 }}>
+                        {kpi.value}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: "#149766", fontWeight: 600, display: "block", mt: 0.25 }}
+                      >
+                        {kpi.delta}
+                      </Typography>
                     </Box>
-                    <Typography variant="h6" sx={{ mt: 2, color: "#F8FBFF" }}>
-                      {item.title}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{ mt: 1.1, lineHeight: 1.8, color: "rgba(231,238,248,0.65)" }}
-                    >
-                      {item.description}
-                    </Typography>
-                  </Paper>
-                </Grid>
-              );
-            })}
+                  </Grid>
+                ))}
+              </Grid>
+
+              <Box
+                sx={{
+                  mt: 2.25,
+                  p: 2.5,
+                  borderRadius: "16px",
+                  backgroundColor: raised,
+                  border: `1px solid ${border}`,
+                }}
+              >
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="center"
+                  sx={{ mb: 2 }}
+                >
+                  <Typography variant="subtitle2" sx={{ color: ink, fontWeight: 700 }}>
+                    Segment Distribution
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: muted }}>
+                    RFM K-Means Output
+                  </Typography>
+                </Stack>
+
+                <Stack spacing={1.6}>
+                  {previewSegments.map((seg) => (
+                    <Box key={seg.name}>
+                      <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        sx={{ mb: 0.6 }}
+                      >
+                        <Typography variant="body2" sx={{ color: ink, fontWeight: 600 }}>
+                          {seg.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: muted, fontWeight: 600 }}>
+                          {seg.share}
+                        </Typography>
+                      </Stack>
+                      <Box
+                        sx={{
+                          height: 7,
+                          borderRadius: "999px",
+                          backgroundColor: isDark
+                            ? "rgba(255,255,255,0.08)"
+                            : "rgba(0,0,0,0.08)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            height: "100%",
+                            width: seg.width,
+                            borderRadius: "999px",
+                            backgroundColor: ink,
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                  ))}
+                </Stack>
+              </Box>
+            </Paper>
           </Grid>
-        </Container>
-      </Box>
+        </Grid>
+      </Container>
 
-      <Container maxWidth="xl" sx={{ mt: { xs: 6, md: 8 }, pb: { xs: 6, md: 10 } }}>
-        <Typography
-          className="fade-up"
-          variant="overline"
-          sx={{ color: "#14B8A6", fontWeight: 800, letterSpacing: 1.5 }}
-        >
-          QUICK NAVIGATION
-        </Typography>
-        <Typography variant="h4" sx={{ mt: 1, color: "#F8FAFC" }}>
-          Move from upload to insights without friction
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{ mt: 1.2, maxWidth: 720, color: "rgba(248, 250, 252, 0.65)" }}
-        >
-          Each page is already wired like a real analytics tool, including dataset preview,
-          clustering outputs, segment drill-down, and recommendation panels.
-        </Typography>
+      {/* Workflow Section */}
+      <Container id="workflow-section" maxWidth="xl" sx={{ py: { xs: 5, md: 7 } }}>
+        <Box sx={{ mb: 4 }}>
+          <Typography
+            variant="overline"
+            sx={{ color: muted, fontWeight: 700, letterSpacing: "0.12em" }}
+          >
+            HOW IT WORKS
+          </Typography>
+          <Typography variant="h4" sx={{ mt: 0.75, color: ink }}>
+            From raw spreadsheet to clear decisions
+          </Typography>
+        </Box>
 
-        <Grid container spacing={2.2} sx={{ mt: 3 }}>
-          {landingQuickLinks.slice(1).map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <Grid item xs={12} sm={6} md={4} key={item.path}>
-                <Box
-                  component={RouterLink}
-                  to={item.path}
+        <Grid container spacing={2.5}>
+          {workflowSteps.map((item) => (
+            <Grid item xs={12} md={4} key={item.step}>
+              <Paper
+                sx={{
+                  p: 3,
+                  height: "100%",
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                }}
+              >
+                <Typography
+                  variant="overline"
                   sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 2,
-                    p: 2.5,
-                    borderRadius: "16px",
-                    backgroundColor: "#0B1829",
-                    border: "1px solid rgba(255,255,255,0.07)",
-                    textDecoration: "none",
-                    cursor: "pointer",
-                    transition: "all 0.22s ease",
+                    color: muted,
+                    fontWeight: 800,
+                    letterSpacing: "0.1em",
+                  }}
+                >
+                  STEP {item.step}
+                </Typography>
+                <Typography variant="h6" sx={{ mt: 1, color: ink }}>
+                  {item.title}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ mt: 1.25, color: muted, lineHeight: 1.75 }}
+                >
+                  {item.description}
+                </Typography>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
+
+      {/* Capabilities Section */}
+      <Container id="features-section" maxWidth="xl" sx={{ py: { xs: 5, md: 7 } }}>
+        <Box sx={{ mb: 4 }}>
+          <Typography
+            variant="overline"
+            sx={{ color: muted, fontWeight: 700, letterSpacing: "0.12em" }}
+          >
+            CORE CAPABILITIES
+          </Typography>
+          <Typography variant="h4" sx={{ mt: 0.75, color: ink }}>
+            Built for customer &amp; inventory intelligence
+          </Typography>
+        </Box>
+
+        <Grid container spacing={3}>
+          {highlights.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Grid item xs={12} md={4} key={item.title}>
+                <Paper
+                  sx={{
+                    p: 3.5,
+                    height: "100%",
+                    backgroundColor: surface,
+                    border: `1px solid ${border}`,
+                    transition: "transform 0.2s ease, border-color 0.2s ease",
                     "&:hover": {
                       transform: "translateY(-4px)",
-                      backgroundColor: "#0F2040",
-                      borderColor: "rgba(20,184,166,0.4)",
-                      boxShadow: "0 12px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(20,184,166,0.15)",
+                      borderColor: isDark
+                        ? "rgba(255,255,255,0.22)"
+                        : "rgba(0,0,0,0.22)",
                     },
                   }}
                 >
@@ -391,28 +583,150 @@ const Landing = () => {
                       borderRadius: "14px",
                       display: "grid",
                       placeItems: "center",
-                      flexShrink: 0,
-                      color: "#14B8A6",
-                      backgroundColor: "rgba(20, 184, 166, 0.12)",
-                      border: "1px solid rgba(20,184,166,0.2)",
+                      color: ink,
+                      backgroundColor: raised,
+                      border: `1px solid ${border}`,
                     }}
                   >
-                    <Icon sx={{ fontSize: 22 }} />
+                    <Icon fontSize="small" />
                   </Box>
-                  <Box>
-                    <Typography sx={{ fontWeight: 700, fontSize: "0.95rem", color: "#F8FAFC", lineHeight: 1.3 }}>
-                      {item.label}
-                    </Typography>
-                    <Typography sx={{ fontSize: "0.8rem", color: "rgba(248,250,252,0.55)", mt: 0.3 }}>
-                      {item.description}
-                    </Typography>
-                  </Box>
-                </Box>
+                  <Typography variant="h6" sx={{ mt: 2.25, color: ink }}>
+                    {item.title}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ mt: 1.25, lineHeight: 1.75, color: muted }}
+                  >
+                    {item.description}
+                  </Typography>
+                </Paper>
               </Grid>
             );
           })}
         </Grid>
       </Container>
+
+      {/* Workspace Navigation Grid */}
+      <Container
+        id="workspace-section"
+        maxWidth="xl"
+        sx={{ pt: { xs: 5, md: 7 }, pb: { xs: 8, md: 12 } }}
+      >
+        <Typography
+          variant="overline"
+          sx={{ color: muted, fontWeight: 700, letterSpacing: "0.12em" }}
+        >
+          ANALYTICS WORKSPACE
+        </Typography>
+        <Typography variant="h4" sx={{ mt: 0.75, color: ink }}>
+          Every tool in one unified shell
+        </Typography>
+        <Typography
+          variant="body1"
+          sx={{ mt: 1, maxWidth: 680, color: muted }}
+        >
+          Jump directly into any module—from data ingestion and order tracking to
+          cluster diagnostics and stock management.
+        </Typography>
+
+        <Grid container spacing={2} sx={{ mt: 3 }}>
+          {landingQuickLinks.slice(1).map((item) => {
+            const Icon = item.icon;
+            return (
+              <Grid item xs={12} sm={6} md={4} key={item.path}>
+                <Paper
+                  component={RouterLink}
+                  to={item.path}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 2,
+                    p: 2.25,
+                    borderRadius: "18px",
+                    backgroundColor: surface,
+                    border: `1px solid ${border}`,
+                    textDecoration: "none",
+                    transition: "transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease",
+                    "&:hover": {
+                      transform: "translateY(-3px)",
+                      backgroundColor: raised,
+                      borderColor: isDark
+                        ? "rgba(255,255,255,0.22)"
+                        : "rgba(0,0,0,0.22)",
+                    },
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: "12px",
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                      color: ink,
+                      backgroundColor: raised,
+                      border: `1px solid ${border}`,
+                    }}
+                  >
+                    <Icon fontSize="small" />
+                  </Box>
+                  <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                    <Typography
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: "0.95rem",
+                        color: ink,
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {item.label}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: muted,
+                        display: "block",
+                        mt: 0.25,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {item.description}
+                    </Typography>
+                  </Box>
+                  <ArrowOutwardRoundedIcon sx={{ fontSize: 18, color: muted }} />
+                </Paper>
+              </Grid>
+            );
+          })}
+        </Grid>
+      </Container>
+
+      {/* Footer */}
+      <Box sx={{ borderTop: `1px solid ${border}`, py: 3.5 }}>
+        <Container maxWidth="xl">
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", sm: "center" }}
+            spacing={2}
+          >
+            <Typography variant="body2" sx={{ color: muted }}>
+              CBPA Studio — Customer Buying Pattern Analysis &amp; Inventory Intelligence
+            </Typography>
+            <Stack direction="row" spacing={2}>
+              <Button component={RouterLink} to="/about" size="small" sx={{ color: muted }}>
+                About
+              </Button>
+              <Button component={RouterLink} to="/dashboard" size="small" sx={{ color: ink }}>
+                Open Studio
+              </Button>
+            </Stack>
+          </Stack>
+        </Container>
+      </Box>
     </Box>
   );
 };

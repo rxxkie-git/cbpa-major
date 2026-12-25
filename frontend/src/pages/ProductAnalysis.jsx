@@ -38,6 +38,14 @@ import {
 } from "recharts";
 import { useNavigate } from "react-router-dom";
 import ChartCard from "../components/ChartCard";
+import {
+  getReuiAxisProps,
+  getReuiGridProps,
+  renderReuiChartDefs,
+  ReuiLegend,
+  ReuiTooltip,
+  useReuiChartIds,
+} from "../components/charts/ReuiChartPrimitives";
 import DataTable from "../components/DataTable";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
@@ -132,6 +140,9 @@ const movementColors = {
 const ProductAnalysis = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const topProductsIds = useReuiChartIds();
+  const demandIds = useReuiChartIds();
+  const forecastIds = useReuiChartIds();
 
   const [data, setData] = useState(emptyProductAnalysis);
   const [loading, setLoading] = useState(true);
@@ -428,35 +439,36 @@ const ProductAnalysis = () => {
           >
             {topProducts.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topProducts.slice(0, 10)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+                <BarChart data={topProducts.slice(0, 10)} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                  <defs>{renderReuiChartDefs(topProductsIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                  <CartesianGrid {...getReuiGridProps(theme)} />
                   <XAxis
                     dataKey="product"
+                    {...getReuiAxisProps(theme)}
                     tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
                     interval={0}
                     angle={-20}
                     textAnchor="end"
                     height={70}
                   />
-                  <YAxis tick={{ fill: theme.palette.text.secondary }} width={75} />
+                  <YAxis {...getReuiAxisProps(theme)} width={75} />
                   <Tooltip
                     cursor={{ fill: alpha(theme.palette.text.primary, 0.05) }}
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 12,
-                      color: theme.palette.text.primary,
-                    }}
-                    itemStyle={{ color: theme.palette.text.primary }}
-                    formatter={(value, key) =>
-                      key === "total_revenue" ? [formatCurrency(value), "Revenue"] : [value, key]
+                    content={
+                      <ReuiTooltip
+                        valueFormatter={(value, key) =>
+                          key === "Revenue" || key === "total_revenue"
+                            ? [formatCurrency(value), "Revenue"]
+                            : [value, key]
+                        }
+                      />
                     }
                   />
-                  <Bar dataKey="total_revenue" radius={[10, 10, 0, 0]}>
+                  <Bar dataKey="total_revenue" name="Revenue" radius={[8, 8, 0, 0]}>
                     {topProducts.slice(0, 10).map((entry) => (
                       <Cell
                         key={entry.product}
-                        fill={entry.rank <= 3 ? "#0F9D8A" : theme.palette.primary.main}
+                        fill={entry.rank <= 3 ? "#10B981" : `url(#${topProductsIds.stripeSecondary})`}
                       />
                     ))}
                   </Bar>
@@ -478,34 +490,33 @@ const ProductAnalysis = () => {
           >
             {clusteredProducts.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+                <ScatterChart margin={{ top: 10, right: 16, bottom: 8, left: 0 }}>
+                  <CartesianGrid {...getReuiGridProps(theme)} />
                   <XAxis
                     type="number"
                     dataKey="total_quantity_sold"
                     name="Total Quantity"
-                    tick={{ fill: theme.palette.text.secondary }}
+                    {...getReuiAxisProps(theme)}
                   />
                   <YAxis
                     type="number"
                     dataKey="total_revenue"
                     name="Total Revenue"
-                    tick={{ fill: theme.palette.text.secondary }}
+                    {...getReuiAxisProps(theme)}
                     width={75}
                   />
                   <Tooltip
-                    cursor={{ strokeDasharray: '3 3', stroke: alpha(theme.palette.text.primary, 0.2) }}
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 12,
-                      color: theme.palette.text.primary,
-                    }}
-                    itemStyle={{ color: theme.palette.text.primary }}
-                    formatter={(value, name) =>
-                      name === "Total Revenue" ? [formatCurrency(value), name] : [value, name]
+                    cursor={{ strokeDasharray: "3 3", stroke: alpha(theme.palette.text.primary, 0.2) }}
+                    content={
+                      <ReuiTooltip
+                        hideLabel
+                        valueFormatter={(value, name) =>
+                          name === "Total Revenue" ? [formatCurrency(value), name] : [value, name]
+                        }
+                      />
                     }
                   />
+                  <Legend content={<ReuiLegend />} />
                   {clusterSeries.map((series) => (
                     <Scatter
                       key={series.label}
@@ -532,46 +543,42 @@ const ProductAnalysis = () => {
           >
             {demandSeries.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={demandSeries}>
-                  <defs>
-                    <linearGradient id="colorDemand" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
-                  <XAxis dataKey="period" tick={{ fill: theme.palette.text.secondary }} minTickGap={30} />
+                <ComposedChart data={demandSeries} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                  <defs>{renderReuiChartDefs(demandIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                  <CartesianGrid {...getReuiGridProps(theme)} />
+                  <XAxis dataKey="period" {...getReuiAxisProps(theme)} minTickGap={30} />
                   <YAxis
-                    tick={{ fill: theme.palette.text.secondary }}
+                    {...getReuiAxisProps(theme)}
                     tickFormatter={(val) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(val)}
                     width={50}
                   />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 12,
-                      color: theme.palette.text.primary,
-                    }}
-                    itemStyle={{ color: theme.palette.text.primary }}
-                    formatter={(value, key) => {
-                      if (key === "total_sales") return [formatCurrency(value), "Total Sales"];
-                      if (key === "moving_average") return [formatCurrency(value), "Average Sales"];
-                      return [value, key];
-                    }}
+                    content={
+                      <ReuiTooltip
+                        valueFormatter={(value, key) => {
+                          if (key === "Total Sales" || key === "total_sales") return [formatCurrency(value), "Total Sales"];
+                          if (key === "Average Sales" || key === "moving_average") return [formatCurrency(value), "Average Sales"];
+                          return [value, key];
+                        }}
+                      />
+                    }
                   />
+                  <Legend content={<ReuiLegend />} />
                   <Area
                     type="monotone"
                     dataKey="total_sales"
-                    stroke={theme.palette.primary.main}
-                    strokeWidth={2.8}
+                    name="Total Sales"
+                    stroke="#10B981"
+                    strokeWidth={2.6}
                     fillOpacity={1}
-                    fill="url(#colorDemand)"
+                    fill={`url(#${demandIds.gradPrimary})`}
+                    activeDot={{ r: 5, fill: "#10B981", stroke: "#FFFFFF", strokeWidth: 2, filter: `url(#${demandIds.glow})` }}
                   />
                   <Line
                     type="monotone"
                     dataKey="moving_average"
-                    stroke={theme.palette.secondary.main}
+                    name="Average Sales"
+                    stroke="#3B82F6"
                     strokeWidth={2.2}
                     dot={false}
                   />
@@ -593,49 +600,46 @@ const ProductAnalysis = () => {
           >
             {data?.salesForecast?.available && forecastSeries.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={forecastSeries}>
-                  <defs>
-                    <linearGradient id="colorActual" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
-                  <XAxis dataKey="period" tick={{ fill: theme.palette.text.secondary }} minTickGap={30} />
+                <ComposedChart data={forecastSeries} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                  <defs>{renderReuiChartDefs(forecastIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                  <CartesianGrid {...getReuiGridProps(theme)} />
+                  <XAxis dataKey="period" {...getReuiAxisProps(theme)} minTickGap={30} />
                   <YAxis
-                    tick={{ fill: theme.palette.text.secondary }}
+                    {...getReuiAxisProps(theme)}
                     tickFormatter={(val) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(val)}
                     width={50}
                   />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: theme.palette.background.paper,
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: 12,
-                      color: theme.palette.text.primary,
-                    }}
-                    itemStyle={{ color: theme.palette.text.primary }}
-                    formatter={(value, key) =>
-                      key === "actual" || key === "forecast"
-                        ? [formatCurrency(value), key === "actual" ? "Actual Sales" : "Forecast Sales"]
-                        : [value, key]
+                    content={
+                      <ReuiTooltip
+                        valueFormatter={(value, key) =>
+                          key === "Actual Sales" || key === "Forecast Sales" || key === "actual" || key === "forecast"
+                            ? [formatCurrency(value), key === "actual" || key === "Actual Sales" ? "Actual Sales" : "Forecast Sales"]
+                            : [value, key]
+                        }
+                      />
                     }
                   />
+                  <Legend content={<ReuiLegend />} />
                   <Area
                     type="monotone"
                     dataKey="actual"
-                    stroke={theme.palette.primary.main}
-                    strokeWidth={2.8}
+                    name="Actual Sales"
+                    stroke="#10B981"
+                    strokeWidth={2.6}
                     fillOpacity={1}
-                    fill="url(#colorActual)"
+                    fill={`url(#${forecastIds.gradPrimary})`}
+                    activeDot={{ r: 5, fill: "#10B981", stroke: "#FFFFFF", strokeWidth: 2, filter: `url(#${forecastIds.glow})` }}
                   />
                   <Line
                     type="monotone"
                     dataKey="forecast"
-                    stroke="#F97316"
-                    strokeWidth={2.8}
+                    name="Forecast Sales"
+                    stroke="#F59E0B"
+                    strokeWidth={2.6}
                     strokeDasharray="6 4"
                     dot={false}
+                    activeDot={{ r: 5, fill: "#F59E0B", stroke: "#FFFFFF", strokeWidth: 2, filter: `url(#${forecastIds.glow})` }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>

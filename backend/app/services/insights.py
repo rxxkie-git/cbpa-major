@@ -174,12 +174,10 @@ def build_results_payload(
         for item in segment_mix
     ]
 
-    customer_sample = customers.head(2000) if len(customers) > 2000 else customers
-
     return {
         "totalCustomers": len(customers),
         "segments": segment_cards,
-        "customers": to_serializable_records(customer_sample),
+        "customers": to_serializable_records(customers),
         "modelMeta": model_meta,
     }
 

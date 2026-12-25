@@ -1,0 +1,217 @@
+.dh-shell {
+  --ag-radius: 22px;
+  --ag-inner: max(4px, calc(var(--ag-radius) - 6px));
+  --ag-bg: light-dark(#f5f5f6, #19191b);
+  --ag-raised: light-dark(#ffffff, #2c2c30);
+  --ag-recessed: light-dark(#e9e9eb, #0e0e10);
+  --ag-ink: light-dark(#18181b, #fafafa);
+  --ag-muted: color-mix(in srgb, var(--ag-ink) 64%, transparent);
+  --ag-border: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
+  --ag-folder: #ffbf4a;
+  --ag-shadow:
+    0 0 0 1px light-dark(#0000000c, rgba(255, 255, 255, 0.06)),
+    0 2px 3px #0000000a,
+    0 12px 28px -12px #00000028;
+  --ag-raised-shadow:
+    0 0 0 1px light-dark(#00000010, rgba(255, 255, 255, 0.07)),
+    0 1px 2px #0000000f,
+    0 2px 5px -2px #00000014;
+  color: var(--ag-ink);
+  letter-spacing: -0.015em;
+}
+
+.dh-card {
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: var(--ag-radius);
+  background: var(--ag-bg);
+  box-shadow: var(--ag-shadow);
+  color: var(--ag-ink);
+}
+
+.dh-card__inner {
+  padding: 16px;
+  border-radius: var(--ag-inner);
+  background: var(--ag-raised);
+  box-shadow: var(--ag-raised-shadow);
+}
+
+.dh-recessed {
+  border-radius: var(--ag-inner);
+  background: var(--ag-recessed);
+}
+
+.dh-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: relative;
+  padding: 4px;
+  border-radius: var(--ag-inner);
+  background: var(--ag-recessed);
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .dh-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dh-tab {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  cursor: pointer;
+  border: 0;
+  margin: 0;
+  padding: 0 14px;
+  height: 42px;
+  border-radius: max(3px, calc(var(--ag-inner) - 4px));
+  background: transparent;
+  color: var(--ag-muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: color 180ms ease;
+}
+
+.dh-tab:hover,
+.dh-tab[aria-selected='true'] {
+  color: var(--ag-ink);
+}
+
+.dh-tab__pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: max(3px, calc(var(--ag-inner) - 4px));
+  background: var(--ag-raised);
+  box-shadow: var(--ag-raised-shadow);
+}
+
+.dh-tap {
+  box-sizing: border-box;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0 16px;
+  border: 0;
+  margin: 0;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  border-radius: var(--ag-inner);
+  height: 42px;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.dh-tap:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dh-tap {
+    transition:
+      filter 140ms ease,
+      transform 150ms ease,
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+  .dh-tap:not(:disabled):active {
+    transform: scale(0.965);
+  }
+}
+
+.dh-tap:not(:disabled):hover {
+  filter: brightness(1.07);
+}
+
+.dh-tap:focus-visible,
+.dh-tab:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ag-ink) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.dh-tap--primary {
+  background: var(--ag-ink);
+  color: var(--ag-bg);
+}
+
+.dh-tap--secondary {
+  background: var(--ag-raised);
+  color: var(--ag-ink);
+  box-shadow: var(--ag-raised-shadow);
+}
+
+.dh-tap--icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.dh-dropzone {
+  position: relative;
+  border-radius: var(--ag-inner);
+  background: var(--ag-recessed);
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px dashed transparent;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.dh-dropzone:hover,
+.dh-dropzone--active {
+  border-color: color-mix(in srgb, var(--ag-ink) 26%, transparent);
+  background: color-mix(in srgb, var(--ag-recessed) 85%, var(--ag-folder) 6%);
+}
+
+.dh-file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ag-inner);
+  background: var(--ag-raised);
+  box-shadow: var(--ag-raised-shadow);
+}
+
+.dh-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--ag-inner);
+  background: var(--ag-raised);
+  box-shadow: var(--ag-raised-shadow);
+}
+
+.dh-muted {
+  color: var(--ag-muted);
+}
+
+.dh-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 560;
+  background: var(--ag-recessed);
+  color: var(--ag-muted);
+}

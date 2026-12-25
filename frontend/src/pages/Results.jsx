@@ -37,13 +37,21 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ChartCard from "../components/ChartCard";
+import {
+  getReuiAxisProps,
+  getReuiGridProps,
+  renderReuiChartDefs,
+  ReuiLegend,
+  ReuiTooltip,
+  useReuiChartIds,
+} from "../components/charts/ReuiChartPrimitives";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import NoDatasetState from "../components/NoDatasetState";
 import PageHeader from "../components/PageHeader";
 import PcaScatter3D from "../components/PcaScatter3D";
 import useApiData from "../hooks/useApiData";
-import { getClusteringOutput } from "../services/api";
+import { getAnalysisResults } from "../services/api";
 import { getDatasetId } from "../utils/storage";
 import { formatCurrency } from "../utils/formatters";
 
@@ -66,12 +74,13 @@ const emptyResults = {
 const Results = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const elbowChartIds = useReuiChartIds();
   const hasDataset = Boolean(getDatasetId());
   const [clusterBy, setClusterBy] = useState("default");
   const [clusterCount, setClusterCount] = useState(4);
 
   const fetchAnalysisResults = useCallback(
-    () => getClusteringOutput({ clusterBy, clusterCount }),
+    () => getAnalysisResults({ clusterBy, clusterCount }),
     [clusterBy, clusterCount]
   );
 
@@ -318,6 +327,7 @@ const Results = () => {
           <ChartCard
             title="Cluster Distribution"
             subtitle="Customer counts inside each K-Means output cluster."
+            badge={`${data.totalClusters} Clusters`}
             height={340}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -327,24 +337,17 @@ const Results = () => {
                   dataKey="customers"
                   nameKey="label"
                   outerRadius={110}
-                  innerRadius={60}
+                  innerRadius={62}
                   paddingAngle={4}
+                  cornerRadius={6}
+                  stroke="none"
                 >
                   {clusterDistribution.map((entry) => (
                     <Cell key={entry.cluster} fill={entry.fill} />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={chartTooltipStyle}
-                  labelStyle={chartTooltipLabelStyle}
-                  itemStyle={chartTooltipItemStyle}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  formatter={(value) => (
-                    <span style={{ color: theme.palette.text.secondary, fontWeight: 700 }}>{value}</span>
-                  )}
-                />
+                <Tooltip content={<ReuiTooltip hideLabel />} />
+                <Legend verticalAlign="bottom" content={<ReuiLegend />} />
               </PieChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -358,44 +361,42 @@ const Results = () => {
           >
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 14, right: 20, bottom: 12, left: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={alpha(theme.palette.divider, 0.9)} />
+                <CartesianGrid {...getReuiGridProps(theme)} />
                 <XAxis
                   type="number"
                   dataKey="recency"
                   name="Recency"
-                  tick={{ fill: theme.palette.text.secondary }}
+                  {...getReuiAxisProps(theme)}
                 />
                 <YAxis
                   type="number"
                   dataKey="frequency"
                   name="Frequency"
-                  tick={{ fill: theme.palette.text.secondary }}
+                  {...getReuiAxisProps(theme)}
                 />
                 <ZAxis type="number" dataKey="monetary" range={[130, 560]} name="Monetary" />
                 <Tooltip
-                  cursor={{ strokeDasharray: "4 4", stroke: alpha("#E2E8F0", 0.82) }}
-                  contentStyle={chartTooltipStyle}
-                  labelStyle={chartTooltipLabelStyle}
-                  itemStyle={chartTooltipItemStyle}
-                  formatter={(value, name) => {
-                    if (name === "Monetary") {
-                      return [formatCurrency(value), name];
-                    }
-                    return [Number(value).toFixed(2), name];
-                  }}
+                  cursor={{ strokeDasharray: "4 4", stroke: alpha("#94A3B8", 0.6) }}
+                  content={
+                    <ReuiTooltip
+                      hideLabel
+                      valueFormatter={(value, name) => {
+                        if (name === "Monetary") {
+                          return [formatCurrency(value), name];
+                        }
+                        return [Number(value).toFixed(2), name];
+                      }}
+                    />
+                  }
                 />
-                <Legend
-                  formatter={(value) => (
-                    <span style={{ color: theme.palette.text.secondary, fontWeight: 700 }}>{value}</span>
-                  )}
-                />
+                <Legend content={<ReuiLegend />} />
                 {clusterSeries.map((cluster) => (
                   <Scatter
                     key={cluster.cluster}
                     name={cluster.label}
                     data={cluster.points}
                     fill={cluster.fill}
-                    fillOpacity={0.96}
+                    fillOpacity={0.92}
                     stroke={alpha(cluster.fill, 0.78)}
                     strokeWidth={1.4}
                   />
@@ -409,24 +410,24 @@ const Results = () => {
           <ChartCard
             title="Elbow Method"
             subtitle="Within-cluster sum of squares across different K values."
+            badge={`Optimal K: ${data.optimalK}`}
             height={290}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.elbowMethod}>
-                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
-                <XAxis dataKey="k" tick={{ fill: theme.palette.text.secondary }} />
-                <YAxis tick={{ fill: theme.palette.text.secondary }} />
-                <Tooltip
-                  contentStyle={chartTooltipStyle}
-                  labelStyle={chartTooltipLabelStyle}
-                  itemStyle={chartTooltipItemStyle}
-                />
+              <LineChart data={data.elbowMethod} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
+                <defs>{renderReuiChartDefs(elbowChartIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                <CartesianGrid {...getReuiGridProps(theme)} />
+                <XAxis dataKey="k" {...getReuiAxisProps(theme)} />
+                <YAxis {...getReuiAxisProps(theme)} />
+                <Tooltip content={<ReuiTooltip labelFormatter={(k) => `K = ${k}`} />} />
                 <Line
                   type="monotone"
                   dataKey="inertia"
-                  stroke={theme.palette.secondary.main}
+                  name="Inertia"
+                  stroke="#3B82F6"
                   strokeWidth={3}
-                  dot={{ r: 4 }}
+                  dot={{ r: 4, fill: "#3B82F6", strokeWidth: 2, stroke: theme.palette.background.paper }}
+                  activeDot={{ r: 6, fill: "#3B82F6", stroke: "#FFFFFF", strokeWidth: 2, filter: `url(#${elbowChartIds.glow})` }}
                 />
               </LineChart>
             </ResponsiveContainer>

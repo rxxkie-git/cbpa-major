@@ -1,75 +1,69 @@
-import { alpha, createTheme } from "@mui/material/styles";
+import { createTheme } from "@mui/material/styles";
 
-// Build a themed design system so the dashboard feels consistent across pages.
-const getTheme = (mode = "light") =>
-  createTheme({
+// Monochrome gray / black / white design system aligned with AgentGate.
+const getTheme = (mode = "light") => {
+  const isLight = mode === "light";
+  const ink = isLight ? "#18181b" : "#fafafa";
+  const muted = isLight ? "#52525b" : "#a1a1aa";
+  const bg = isLight ? "#ececef" : "#0e0e10";
+  const surface = isLight ? "#f5f5f6" : "#19191b";
+  const raised = isLight ? "#ffffff" : "#2c2c30";
+  const border = isLight ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.08)";
+
+  return createTheme({
     palette: {
       mode,
       primary: {
-        main: mode === "light" ? "#0F766E" : "#34D399",
+        main: ink,
+        contrastText: isLight ? "#fafafa" : "#18181b",
       },
       secondary: {
-        main: "#2563EB",
+        main: muted,
+        contrastText: ink,
       },
       success: {
-        main: "#16A34A",
+        main: "#149766",
       },
       warning: {
-        main: "#EA580C",
+        main: "#ffbf4a",
       },
       error: {
-        main: "#DC2626",
+        main: "#df554e",
       },
       background: {
-        default: mode === "light" ? "#EFF5FB" : "#07111F",
-        paper: mode === "light" ? "#FFFFFF" : "#0E1A2F",
+        default: bg,
+        paper: surface,
       },
       text: {
-        primary: mode === "light" ? "#102033" : "#E7EEF8",
-        secondary: mode === "light" ? "#3E546D" : "#B5C8DD",
+        primary: ink,
+        secondary: muted,
       },
-      divider:
-        mode === "light" ? "rgba(148, 163, 184, 0.18)" : "rgba(148, 163, 184, 0.16)",
+      divider: border,
     },
     shape: {
       borderRadius: 18,
     },
     typography: {
       fontFamily: '"Manrope", sans-serif',
-      h1: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
-      h2: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
-      h3: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
-      h4: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
-      h5: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
-      h6: {
-        fontFamily: '"Space Grotesk", sans-serif',
-        fontWeight: 700,
-      },
+      h1: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.025em" },
+      h2: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.025em" },
+      h3: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.02em" },
+      h4: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.02em" },
+      h5: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.015em" },
+      h6: { fontFamily: '"Space Grotesk", sans-serif', fontWeight: 700, letterSpacing: "-0.015em" },
       button: {
-        fontWeight: 700,
+        fontWeight: 600,
         textTransform: "none",
+        letterSpacing: "-0.015em",
       },
     },
     components: {
       MuiCssBaseline: {
         styleOverrides: {
           body: {
-            color: mode === "light" ? "#102033" : "#E7EEF8",
+            backgroundColor: bg,
+            color: ink,
+            colorScheme: mode,
           },
         },
       },
@@ -77,23 +71,21 @@ const getTheme = (mode = "light") =>
         styleOverrides: {
           root: {
             backgroundImage: "none",
-            border: `1px solid ${
-              mode === "light"
-                ? "rgba(255, 255, 255, 0.72)"
-                : "rgba(148, 163, 184, 0.1)"
-            }`,
-            boxShadow:
-              mode === "light"
-                ? "0 18px 42px rgba(15, 23, 42, 0.08)"
-                : "0 18px 42px rgba(2, 6, 23, 0.34)",
+            backgroundColor: surface,
+            borderRadius: 22,
+            border: `1px solid ${border}`,
+            boxShadow: isLight
+              ? "0 2px 3px rgba(0, 0, 0, 0.04), 0 10px 24px -10px rgba(0, 0, 0, 0.14)"
+              : "0 2px 3px rgba(0, 0, 0, 0.18), 0 12px 28px -12px rgba(0, 0, 0, 0.45)",
           },
         },
       },
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            borderRight: "none",
-            backdropFilter: "blur(14px)",
+            borderRight: `1px solid ${border}`,
+            borderRadius: 0,
+            boxShadow: "none",
           },
         },
       },
@@ -105,53 +97,64 @@ const getTheme = (mode = "light") =>
           root: {
             borderRadius: 14,
             paddingInline: 18,
+            transition: "transform 150ms ease, filter 140ms ease, background-color 180ms ease",
+            "&:active": {
+              transform: "scale(0.965)",
+            },
+          },
+          contained: {
+            backgroundColor: ink,
+            color: isLight ? "#fafafa" : "#18181b",
+            "&:hover": {
+              backgroundColor: ink,
+              filter: "brightness(1.09)",
+            },
+          },
+          outlined: {
+            backgroundColor: raised,
+            color: ink,
+            borderColor: border,
+            "&:hover": {
+              backgroundColor: raised,
+              borderColor: isLight ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.2)",
+            },
           },
         },
       },
       MuiChip: {
         styleOverrides: {
           root: {
-            fontWeight: 700,
+            fontWeight: 600,
             borderRadius: 12,
-            color: mode === "light" ? "#102033" : "#E7EEF8",
+            backgroundColor: isLight ? "#e9e9eb" : "#2c2c30",
+            color: ink,
           },
           outlined: {
-            borderColor:
-              mode === "light"
-                ? "rgba(30, 41, 59, 0.28)"
-                : "rgba(148, 163, 184, 0.38)",
-            backgroundColor:
-              mode === "light"
-                ? "rgba(255, 255, 255, 0.72)"
-                : "rgba(15, 23, 42, 0.45)",
+            borderColor: border,
+            backgroundColor: raised,
           },
         },
       },
       MuiTableCell: {
         styleOverrides: {
           head: {
-            fontWeight: 800,
+            fontWeight: 700,
+            color: ink,
           },
         },
       },
       MuiTooltip: {
         styleOverrides: {
           tooltip: {
-            backgroundColor:
-              mode === "light"
-                ? alpha("#0F172A", 0.92)
-                : alpha("#020617", 0.95),
-            color: "#F8FAFC",
-            border: `1px solid ${
-              mode === "light"
-                ? "rgba(148, 163, 184, 0.42)"
-                : "rgba(148, 163, 184, 0.28)"
-            }`,
+            backgroundColor: isLight ? "#18181b" : "#2c2c30",
+            color: "#fafafa",
+            border: `1px solid ${border}`,
             borderRadius: 12,
           },
         },
       },
     },
   });
+};
 
 export default getTheme;

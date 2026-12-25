@@ -1,73 +1,69 @@
 import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
 import SouthRoundedIcon from "@mui/icons-material/SouthRounded";
-import { alpha, Box, Chip, Paper, Stack, Typography, useTheme } from "@mui/material";
+import { Box, Stack, Typography, useTheme } from "@mui/material";
 import { formatCurrency, formatNumber } from "../utils/formatters";
+import "./DataHubGate.css";
 
-const toneMap = {
-  success: "#16A34A",
-  primary: "#0F766E",
-  secondary: "#2563EB",
-  warning: "#F97316",
-};
-
-// KPI card used on dashboard and summary sections.
-const KpiCard = ({ label, value, description, delta, tone = "primary", icon }) => {
+// Monochrome AgentGate-styled KPI card used across dashboard and summary sections.
+const KpiCard = ({ label, value, description, delta, icon }) => {
   const theme = useTheme();
-  const accent = toneMap[tone] || toneMap.primary;
   const isCurrency = label.toLowerCase().includes("revenue") || label.toLowerCase().includes("value");
   const parsedDelta = `${delta || "+0.0%"}`;
   const isPositive = !parsedDelta.startsWith("-");
 
   return (
-    <Paper
-      sx={{
-        p: 2.4,
-        height: "100%",
-        background:
-          theme.palette.mode === "light"
-            ? "linear-gradient(180deg, rgba(255,255,255,0.9), rgba(248,251,255,0.96))"
-            : "linear-gradient(180deg, rgba(14,26,47,0.94), rgba(10,18,35,0.98))",
-      }}
-    >
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Box>
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-          <Typography variant="h4" sx={{ mt: 1 }}>
-            {isCurrency ? formatCurrency(value) : formatNumber(value)}
-          </Typography>
-        </Box>
+    <Box className="dh-shell dh-card" style={{ colorScheme: theme.palette.mode, height: "100%" }}>
+      <Box
+        className="dh-card__inner"
+        sx={{
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          p: 2.2,
+        }}
+      >
+        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1.5}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography className="dh-muted" sx={{ fontSize: 13, fontWeight: 560 }}>
+              {label}
+            </Typography>
+            <Typography variant="h4" sx={{ mt: 0.75, fontWeight: 700 }}>
+              {isCurrency ? formatCurrency(value) : formatNumber(value)}
+            </Typography>
+          </Box>
 
-        <Box
-          sx={{
-            width: 54,
-            height: 54,
-            borderRadius: "18px",
-            display: "grid",
-            placeItems: "center",
-            color: accent,
-            backgroundColor: alpha(accent, 0.14),
-          }}
-        >
-          {icon}
-        </Box>
-      </Stack>
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: "14px",
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
+              backgroundColor: "var(--ag-recessed)",
+              color: "var(--ag-ink)",
+            }}
+          >
+            {icon}
+          </Box>
+        </Stack>
 
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 2 }}>
-        <Chip
-          icon={isPositive ? <NorthEastRoundedIcon /> : <SouthRoundedIcon />}
-          label={parsedDelta}
-          sx={{
-            backgroundColor: alpha(isPositive ? "#16A34A" : "#DC2626", 0.12),
-            color: isPositive ? "#15803D" : "#B91C1C",
-          }}
-        />
-        <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 200, textAlign: "right" }}>
-          {description}
-        </Typography>
-      </Stack>
-    </Paper>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mt: 2.2 }}>
+          <span className="dh-pill-badge">
+            {isPositive ? (
+              <NorthEastRoundedIcon sx={{ fontSize: 14, color: "#149766" }} />
+            ) : (
+              <SouthRoundedIcon sx={{ fontSize: 14, color: "#df554e" }} />
+            )}
+            <span>{parsedDelta}</span>
+          </span>
+          <Typography className="dh-muted" sx={{ fontSize: 12, maxWidth: 190, textAlign: "right" }}>
+            {description}
+          </Typography>
+        </Stack>
+      </Box>
+    </Box>
   );
 };
 

@@ -36,6 +36,13 @@ const ProductUploadTab = () => {
   const [response, setResponse] = useState(null);
 
   const handleFileSelect = (selected) => {
+    if (!selected) {
+      setFile(null);
+      setResponse(null);
+      setUploadStatus("");
+      setError("");
+      return;
+    }
     const fileList = Array.isArray(selected) ? selected : [selected];
     const invalidFile = fileList.find(
       (f) => !/\.(csv|tsv|xls|xlsx|zip)$/i.test(f.name)
@@ -92,68 +99,76 @@ const ProductUploadTab = () => {
       </Grid>
 
       <Grid item xs={12} lg={5}>
-        <Paper sx={{ p: 2.8, height: "100%" }}>
-          <Typography variant="h6">Product upload workflow</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-            This section stores product data for future processing. It follows the same upload experience as customer data but keeps a separate product dataset reference.
-          </Typography>
+        <div className="dh-card" style={{ height: "100%" }}>
+          <div className="dh-card__inner" style={{ height: "100%" }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 620, letterSpacing: "-0.02em" }}>
+              Product upload workflow
+            </Typography>
+            <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.7, lineHeight: 1.45 }}>
+              This section stores product data for future processing. It follows the same upload experience as customer data but keeps a separate product dataset reference.
+            </Typography>
 
-          <Stack spacing={1.7} sx={{ mt: 2.5 }}>
-            {uploadChecklist.map((item) => {
-              const Icon = item.icon;
+            <Stack spacing={1} sx={{ mt: 2 }}>
+              {uploadChecklist.map((item) => {
+                const Icon = item.icon;
 
-              return (
-                <Stack
-                  key={item.title}
-                  direction="row"
-                  spacing={1.5}
-                  sx={{ p: 1.7, borderRadius: 3.5, border: "1px solid", borderColor: "divider" }}
-                >
-                  <Icon color="primary" />
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                      {item.detail}
-                    </Typography>
-                  </Box>
-                </Stack>
-              );
-            })}
-          </Stack>
-        </Paper>
+                return (
+                  <div key={item.title} className="dh-checklist-item">
+                    <Icon sx={{ color: "var(--ag-folder)", fontSize: 20, mt: 0.2 }} />
+                    <Box>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
+                        {item.title}
+                      </Typography>
+                      <Typography className="dh-muted" sx={{ fontSize: 12.5, mt: 0.35, lineHeight: 1.4 }}>
+                        {item.detail}
+                      </Typography>
+                    </Box>
+                  </div>
+                );
+              })}
+            </Stack>
+          </div>
+        </div>
       </Grid>
 
       {response ? (
         <Grid item xs={12}>
-          <Paper sx={{ p: 2.6 }}>
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <CheckCircleRoundedIcon color="success" sx={{ fontSize: 34 }} />
-              <Box>
-                <Typography variant="h6">Product dataset uploaded successfully</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  {response.uploadMeta?.fileName} - {response.preview?.rows} rows - {response.preview?.columns} columns
-                </Typography>
-              </Box>
-            </Stack>
+          <div className="dh-card">
+            <div className="dh-card__inner">
+              <Stack
+                direction={{ xs: "column", md: "row" }}
+                spacing={2}
+                alignItems={{ xs: "flex-start", md: "center" }}
+                justifyContent="space-between"
+              >
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <CheckCircleRoundedIcon sx={{ color: "#149766", fontSize: 32 }} />
+                  <Box>
+                    <Typography sx={{ fontSize: 15.5, fontWeight: 620 }}>
+                      Product dataset uploaded successfully
+                    </Typography>
+                    <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.4 }}>
+                      {response.uploadMeta?.fileName} - {response.preview?.rows} rows - {response.preview?.columns} columns
+                    </Typography>
+                    <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mt: 0.8 }}>
+                      <CategoryRoundedIcon sx={{ color: "var(--ag-folder)", fontSize: 16 }} />
+                      <Typography className="dh-muted" sx={{ fontSize: 12 }}>
+                        Product dataset ID: {response.datasetId}
+                      </Typography>
+                    </Stack>
+                  </Box>
+                </Stack>
 
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.8 }}>
-              <CategoryRoundedIcon color="primary" fontSize="small" />
-              <Typography variant="caption" color="text.secondary">
-                Product dataset ID: {response.datasetId}
-              </Typography>
-            </Stack>
-
-            <Typography
-              variant="body2"
-              color="primary.main"
-              sx={{ mt: 1.5, fontWeight: 700, cursor: "pointer" }}
-              onClick={() => navigate("/product-analysis")}
-            >
-              Open Product Analysis
-            </Typography>
-          </Paper>
+                <button
+                  type="button"
+                  className="dh-tap dh-tap--primary"
+                  onClick={() => navigate("/product-analysis")}
+                >
+                  Open Product Analysis
+                </button>
+              </Stack>
+            </div>
+          </div>
         </Grid>
       ) : null}
     </Grid>

@@ -21,6 +21,14 @@ import {
 import { useNavigate } from "react-router-dom";
 import { getDatasetId } from "../utils/storage";
 import ChartCard from "../components/ChartCard";
+import {
+  getReuiAxisProps,
+  getReuiGridProps,
+  renderReuiChartDefs,
+  ReuiLegend,
+  ReuiTooltip,
+  useReuiChartIds,
+} from "../components/charts/ReuiChartPrimitives";
 import ErrorState from "../components/ErrorState";
 import KpiCard from "../components/KpiCard";
 import LoadingState from "../components/LoadingState";
@@ -53,6 +61,8 @@ const kpiIcons = [
 const Dashboard = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const trendChartIds = useReuiChartIds();
+  const freqChartIds = useReuiChartIds();
   const hasDataset = Boolean(getDatasetId());
   const { data, loading, error, reload } = useApiData(getDashboardData, emptyDashboard);
 
@@ -103,20 +113,16 @@ const Dashboard = () => {
           <ChartCard
             title="Purchase Trends"
             subtitle="Monthly revenue and order movement from the uploaded retail dataset."
+            badge="Revenue Trend"
             height={330}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.purchaseTrends}>
-                <defs>
-                  <linearGradient id="revenueArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={theme.palette.primary.main} stopOpacity={0.42} />
-                    <stop offset="100%" stopColor={theme.palette.primary.main} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
-                <XAxis dataKey="month" tick={{ fill: theme.palette.text.secondary }} />
+              <AreaChart data={data.purchaseTrends} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                <defs>{renderReuiChartDefs(trendChartIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                <CartesianGrid {...getReuiGridProps(theme)} />
+                <XAxis dataKey="month" {...getReuiAxisProps(theme)} />
                 <YAxis
-                  tick={{ fill: theme.palette.text.secondary }}
+                  {...getReuiAxisProps(theme)}
                   width={75}
                   tickFormatter={(value) =>
                     new Intl.NumberFormat("en-US", {
@@ -126,24 +132,23 @@ const Dashboard = () => {
                   }
                 />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: theme.palette.background.paper,
-                    border: `1px solid ${theme.palette.divider}`,
-                    borderRadius: 14,
-                    color: theme.palette.text.primary,
-                  }}
-                  itemStyle={{ color: theme.palette.text.primary }}
-                  formatter={(value, name) =>
-                    name === "revenue" ? [formatCurrency(value), "Revenue"] : [value, "Orders"]
+                  content={
+                    <ReuiTooltip
+                      valueFormatter={(value, name) =>
+                        name === "revenue" ? [formatCurrency(value), "Revenue"] : [value, "Orders"]
+                      }
+                    />
                   }
                 />
-                <Legend />
+                <Legend content={<ReuiLegend />} />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke={theme.palette.primary.main}
-                  fill="url(#revenueArea)"
-                  strokeWidth={3}
+                  name="Revenue"
+                  stroke="#10B981"
+                  fill={`url(#${trendChartIds.gradPrimary})`}
+                  strokeWidth={2.75}
+                  activeDot={{ r: 6, fill: "#10B981", stroke: "#FFFFFF", strokeWidth: 2, filter: `url(#${trendChartIds.glow})` }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -165,21 +170,15 @@ const Dashboard = () => {
                   innerRadius={70}
                   outerRadius={104}
                   paddingAngle={4}
+                  cornerRadius={6}
+                  stroke="none"
                 >
                   {data.segmentMix.map((entry) => (
                     <Cell key={entry.name} fill={entry.fill} />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: theme.palette.background.paper,
-                    border: `1px solid ${theme.palette.divider}`,
-                    borderRadius: 14,
-                    color: theme.palette.text.primary,
-                  }}
-                  itemStyle={{ color: theme.palette.text.primary }}
-                />
-                <Legend verticalAlign="bottom" />
+                <Tooltip content={<ReuiTooltip hideLabel />} />
+                <Legend verticalAlign="bottom" content={<ReuiLegend />} />
               </PieChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -192,22 +191,21 @@ const Dashboard = () => {
             height={300}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.frequencyDistribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
-                <XAxis dataKey="bucket" tick={{ fill: theme.palette.text.secondary }} />
-                <YAxis tick={{ fill: theme.palette.text.secondary }} width={60} />
+              <BarChart data={data.frequencyDistribution} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                <defs>{renderReuiChartDefs(freqChartIds, { primaryColor: "#10B981", secondaryColor: "#3B82F6" })}</defs>
+                <CartesianGrid {...getReuiGridProps(theme)} />
+                <XAxis dataKey="bucket" {...getReuiAxisProps(theme)} />
+                <YAxis {...getReuiAxisProps(theme)} width={60} />
                 <Tooltip
                   cursor={{ fill: alpha(theme.palette.text.primary, 0.05) }}
-                  formatter={(value) => [value, "Customers"]}
-                  contentStyle={{
-                    backgroundColor: theme.palette.background.paper,
-                    border: `1px solid ${theme.palette.divider}`,
-                    borderRadius: 14,
-                    color: theme.palette.text.primary,
-                  }}
-                  itemStyle={{ color: theme.palette.text.primary }}
+                  content={<ReuiTooltip valueFormatter={(value) => [value, "Customers"]} />}
                 />
-                <Bar dataKey="customers" radius={[10, 10, 0, 0]} fill={theme.palette.secondary.main} />
+                <Bar
+                  dataKey="customers"
+                  name="Customers"
+                  radius={[8, 8, 0, 0]}
+                  fill={`url(#${freqChartIds.gradBar})`}
+                />
               </BarChart>
             </ResponsiveContainer>
           </ChartCard>

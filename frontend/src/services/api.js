@@ -1,6 +1,7 @@
 import axios from "axios";
 import { API_BASE_URL } from "../config/env.js";
 import {
+  getDatasetId,
   getOrderDatasetId,
   getProductDatasetId,
   saveDatasetContext,
@@ -259,11 +260,12 @@ export const uploadOrderDataset = async (input) => {
   return data;
 };
 
-export const quickLoadOrdersDataset = async () => {
+export const quickLoadOrdersDataset = async (dataset = "df_Orders.csv") => {
   const { data } = await api.post(
     "/upload-orders/quick-load",
     {},
     {
+      params: { dataset },
       timeout: 300000,
     }
   );
@@ -275,5 +277,20 @@ export const quickLoadOrdersDataset = async () => {
   });
 
   return data;
+};
+
+export const downloadOrderSampleDataset = async (dataset) => {
+  const response = await api.get(`/upload-orders/sample/${encodeURIComponent(dataset)}`, {
+    responseType: "blob",
+    timeout: 300000,
+  });
+  const url = window.URL.createObjectURL(new Blob([response.data], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", dataset);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 };
 

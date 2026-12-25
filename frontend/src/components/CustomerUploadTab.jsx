@@ -42,6 +42,13 @@ const CustomerUploadTab = () => {
   const [response, setResponse] = useState(null);
 
   const handleFileSelect = (selected) => {
+    if (!selected) {
+      setFile(null);
+      setResponse(null);
+      setUploadStatus("");
+      setError("");
+      return;
+    }
     const fileList = Array.isArray(selected) ? selected : [selected];
     const invalidFile = fileList.find(
       (f) => !/\.(csv|tsv|xls|xlsx|zip)$/i.test(f.name)
@@ -101,103 +108,115 @@ const CustomerUploadTab = () => {
       </Grid>
 
       <Grid item xs={12} lg={5}>
-        <Paper sx={{ p: 2.8, height: "100%" }}>
-          <Typography variant="h6">Upload workflow</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-            Upload individual transaction files, all 5 dataset CSVs together, or select the entire folder.
-            The backend links customer profiles, order timestamps, payment values, and order items into full RFM metrics.
-          </Typography>
+        <div className="dh-card" style={{ height: "100%" }}>
+          <div className="dh-card__inner" style={{ height: "100%" }}>
+            <Typography sx={{ fontSize: 16, fontWeight: 620, letterSpacing: "-0.02em" }}>
+              Upload workflow
+            </Typography>
+            <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.7, lineHeight: 1.45 }}>
+              Upload individual transaction files, all 5 dataset CSVs together, or select the entire folder.
+              The backend links customer profiles, order timestamps, payment values, and order items into full RFM metrics.
+            </Typography>
 
-          <Stack spacing={1.7} sx={{ mt: 2.5 }}>
-            {uploadChecklist.map((item) => {
-              const Icon = item.icon;
+            <Stack spacing={1} sx={{ mt: 2 }}>
+              {uploadChecklist.map((item) => {
+                const Icon = item.icon;
 
-              return (
-                <Stack
-                  key={item.title}
-                  direction="row"
-                  spacing={1.5}
-                  sx={{ p: 1.7, borderRadius: "24px", border: "1px solid", borderColor: "divider" }}
-                >
-                  <Icon color="primary" />
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                      {item.detail}
-                    </Typography>
-                  </Box>
-                </Stack>
-              );
-            })}
-          </Stack>
-        </Paper>
+                return (
+                  <div key={item.title} className="dh-checklist-item">
+                    <Icon sx={{ color: "var(--ag-folder)", fontSize: 20, mt: 0.2 }} />
+                    <Box>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
+                        {item.title}
+                      </Typography>
+                      <Typography className="dh-muted" sx={{ fontSize: 12.5, mt: 0.35, lineHeight: 1.4 }}>
+                        {item.detail}
+                      </Typography>
+                    </Box>
+                  </div>
+                );
+              })}
+            </Stack>
+          </div>
+        </div>
       </Grid>
 
       {response ? (
         <Grid item xs={12}>
-          <Paper sx={{ p: 2.6 }}>
-            <Stack
-              direction={{ xs: "column", md: "row" }}
-              spacing={2}
-              alignItems={{ xs: "flex-start", md: "center" }}
-              justifyContent="space-between"
-            >
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <CheckCircleRoundedIcon color="success" sx={{ fontSize: 34 }} />
-                <Box>
-                  <Typography variant="h6">Dataset processed successfully</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {response.uploadMeta?.fileName} - {response.preview?.rows} rows - {response.preview?.columns} columns
-                    {response.uploadMeta?.files?.length > 1 ? ` (${response.uploadMeta.files.length} tables linked)` : ""}
-                  </Typography>
-                </Box>
+          <div className="dh-card">
+            <div className="dh-card__inner">
+              <Stack
+                direction={{ xs: "column", md: "row" }}
+                spacing={2}
+                alignItems={{ xs: "flex-start", md: "center" }}
+                justifyContent="space-between"
+              >
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <CheckCircleRoundedIcon sx={{ color: "#149766", fontSize: 32 }} />
+                  <Box>
+                    <Typography sx={{ fontSize: 15.5, fontWeight: 620 }}>
+                      Dataset processed successfully
+                    </Typography>
+                    <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.4 }}>
+                      {response.uploadMeta?.fileName} - {response.preview?.rows} rows - {response.preview?.columns} columns
+                      {response.uploadMeta?.files?.length > 1 ? ` (${response.uploadMeta.files.length} tables linked)` : ""}
+                    </Typography>
+                  </Box>
+                </Stack>
+
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                  <RouterLink to="/preview" className="dh-tap dh-tap--primary">
+                    Preview Data
+                  </RouterLink>
+                  <RouterLink to="/dashboard" className="dh-tap dh-tap--secondary">
+                    Go To Dashboard
+                  </RouterLink>
+                  {response.productDatasetId ? (
+                    <RouterLink to="/product-analysis" className="dh-tap dh-tap--secondary">
+                      Product Analysis
+                    </RouterLink>
+                  ) : null}
+                </Stack>
               </Stack>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-                <Button component={RouterLink} to="/preview" variant="contained">
-                  Preview Data
-                </Button>
-                <Button component={RouterLink} to="/dashboard" variant="outlined">
-                  Go To Dashboard
-                </Button>
-                {response.productDatasetId ? (
-                  <Button component={RouterLink} to="/product-analysis" variant="outlined" color="secondary">
-                    Product Analysis
-                  </Button>
-                ) : null}
-              </Stack>
-            </Stack>
-
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.8 }}>
-              Uploaded at {new Date(response.uploadMeta?.uploadedAt).toLocaleString("en-IN")}
-            </Typography>
-          </Paper>
+              <Typography className="dh-muted" sx={{ display: "block", fontSize: 12, mt: 1.5 }}>
+                Uploaded at {new Date(response.uploadMeta?.uploadedAt).toLocaleString("en-IN")}
+              </Typography>
+            </div>
+          </div>
         </Grid>
       ) : null}
 
       <Grid item xs={12}>
-        <Paper
-          sx={{
-            p: 2.4,
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            justifyContent: "space-between",
-            gap: 2,
-          }}
-        >
-          <Box>
-            <Typography variant="h6">Need to inspect sample records first?</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-              The preview screen includes pagination, sorting, and missing-value highlighting for
-              the uploaded dataset.
-            </Typography>
-          </Box>
-          <Button variant="text" onClick={() => navigate("/preview")}>
-            Open Preview
-          </Button>
-        </Paper>
+        <div className="dh-card">
+          <div
+            className="dh-card__inner"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+            }}
+          >
+            <Box>
+              <Typography sx={{ fontSize: 15, fontWeight: 620 }}>
+                Need to inspect sample records first?
+              </Typography>
+              <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.4 }}>
+                The preview screen includes pagination, sorting, and missing-value highlighting for
+                the uploaded dataset.
+              </Typography>
+            </Box>
+            <button
+              type="button"
+              className="dh-tap dh-tap--secondary"
+              onClick={() => navigate("/preview")}
+            >
+              Open Preview
+            </button>
+          </div>
+        </div>
       </Grid>
     </Grid>
   );

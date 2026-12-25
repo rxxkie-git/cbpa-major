@@ -40,7 +40,7 @@ const AppLayout = ({ mode, onToggleTheme }) => {
           pb: { xs: 3, md: 4 },
         }}
       >
-        <Toolbar sx={{ minHeight: { xs: 84, md: 96 } }} />
+        <Toolbar sx={{ minHeight: { xs: 76, md: 84 } }} />
         <Outlet />
       </Box>
     </Box>

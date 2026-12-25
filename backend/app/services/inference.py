@@ -321,6 +321,7 @@ def rerun_customer_clustering(
         "scatterData": scatter_data,
         "elbowMethod": elbow_method,
         "clusterProfiles": _to_serializable_records(cluster_profiles),
+        "clusteredCustomers": _to_serializable_records(clustered),
         "modelMeta": model_meta,
         "clusterBy": cluster_by,
         "featureColumns": available_columns,

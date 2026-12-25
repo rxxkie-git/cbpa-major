@@ -178,7 +178,10 @@ def get_results_data(
             cluster_count=cluster_count or int(dataset.get("analysis", {}).get("optimalK", 4)),
         )
 
+        updated_customers = cluster_result.get("clusteredCustomers") or customer_frame.to_dict(orient="records")
+
         return {
+            "totalCustomers": len(updated_customers),
             "segments": [
                 {
                     "segment": item["cluster"],
@@ -186,7 +189,7 @@ def get_results_data(
                 }
                 for item in cluster_result.get("clusterDistribution", [])
             ],
-            "customers": customer_frame.to_dict(orient="records"),
+            "customers": updated_customers,
             "modelMeta": cluster_result.get("modelMeta", {}),
             "clusterBy": cluster_by,
             "clusterCount": int(cluster_count or int(dataset.get("analysis", {}).get("optimalK", 4))),
