@@ -1,9 +1,11 @@
 import axios from "axios";
 import { API_BASE_URL } from "../config/env.js";
 import {
-  getDatasetId,
+  getOrderDatasetId,
   getProductDatasetId,
   saveDatasetContext,
+  saveOrderDatasetContext,
+  saveOrderUploadMeta,
   saveProductDatasetContext,
   saveProductUploadMeta,
   saveUploadMeta,
@@ -45,23 +47,41 @@ const getRequestConfigWithProductDataset = (params = {}) => {
   };
 };
 
-export const uploadDataset = async (file) => {
-  saveUploadMeta(file);
+export const uploadDataset = async (input) => {
+  const files = Array.isArray(input)
+    ? input
+    : input instanceof FileList
+    ? Array.from(input)
+    : [input];
+
+  if (files.length > 0) {
+    saveUploadMeta(files[0]);
+  }
 
   const formData = new FormData();
-  formData.append("file", file);
+  for (const f of files) {
+    formData.append("files", f);
+    formData.append("file", f);
+  }
 
   const { data } = await api.post("/upload", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
-    timeout: 180000,
+    timeout: 300000,
   });
 
   saveDatasetContext({
     datasetId: data?.datasetId,
     uploadMeta: data?.uploadMeta,
   });
+
+  if (data?.productDatasetId) {
+    saveProductDatasetContext({
+      datasetId: data.productDatasetId,
+      uploadMeta: data?.uploadMeta,
+    });
+  }
 
   return data;
 };
@@ -205,3 +225,55 @@ export const getOrderDetail = async (orderId) => {
   const { data } = await api.get(`/api/v1/orders/${orderId}`);
   return data;
 };
+
+export const uploadOrderDataset = async (input) => {
+  const files = Array.isArray(input)
+    ? input
+    : input instanceof FileList
+    ? Array.from(input)
+    : [input];
+
+  if (files.length > 0) {
+    saveOrderUploadMeta(files[0]);
+  }
+
+  const formData = new FormData();
+  for (const f of files) {
+    formData.append("files", f);
+    formData.append("file", f);
+  }
+
+  const { data } = await api.post("/upload-orders", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+    timeout: 300000,
+  });
+
+  saveOrderDatasetContext({
+    datasetId: data?.datasetId,
+    uploadMeta: data?.uploadMeta,
+    stats: data?.stats,
+  });
+
+  return data;
+};
+
+export const quickLoadOrdersDataset = async () => {
+  const { data } = await api.post(
+    "/upload-orders/quick-load",
+    {},
+    {
+      timeout: 300000,
+    }
+  );
+
+  saveOrderDatasetContext({
+    datasetId: data?.datasetId,
+    uploadMeta: data?.uploadMeta,
+    stats: data?.stats,
+  });
+
+  return data;
+};
+

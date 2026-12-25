@@ -177,6 +177,7 @@ def build_results_payload(
     customer_sample = customers.head(2000) if len(customers) > 2000 else customers
 
     return {
+        "totalCustomers": len(customers),
         "segments": segment_cards,
         "customers": to_serializable_records(customer_sample),
         "modelMeta": model_meta,

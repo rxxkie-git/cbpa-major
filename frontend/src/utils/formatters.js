@@ -1,6 +1,7 @@
 export const SEGMENT_COLORS = {
   "High Value Customers": "#0F9D8A",
   "Loyal Customers": "#2563EB",
+  "Volatile Customers": "#F59E0B",
   "At Risk Customers": "#F97316",
   "Low Value Customers": "#A855F7",
 };

@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-SUPPORTED_EXTENSIONS = {".csv", ".xls", ".xlsx"}
+SUPPORTED_EXTENSIONS = {".csv", ".tsv", ".xls", ".xlsx", ".zip"}
 
 PREVIEW_COLUMNS = [
     {"id": "id", "label": "Customer ID"},

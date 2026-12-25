@@ -129,10 +129,21 @@ const Segments = () => {
     .sort((left, right) => right.customers - left.customers)
     .slice(0, 8);
 
-  const segments = clusterStats.map(stat => ({
-    segment: stat.cluster,
-    value: stat.customers
-  }));
+  const segments = Array.isArray(data?.segments) && data.segments.length > 0
+    ? data.segments.map(s => ({
+        segment: s.segment || s.name,
+        value: s.value?.toLocaleString() || s.value
+      }))
+    : clusterStats.map(stat => ({
+        segment: stat.cluster,
+        value: stat.customers.toLocaleString()
+      }));
+
+  const totalReportedCustomers = data?.totalCustomers || (
+    Array.isArray(data?.segments) && data.segments.length > 0
+      ? data.segments.reduce((acc, curr) => acc + (Number(curr.value) || 0), 0)
+      : customers.length
+  );
 
   const filteredRows = customers.filter((customer) => {
     const matchesSegment = selectedSegment === "All" || customer.segment === selectedSegment;
@@ -216,7 +227,9 @@ const Segments = () => {
         eyebrow="Cohort Explorer"
         title="Explore customer segments with filters and drill-down"
         subtitle="Compare high-value, loyal, at-risk, and low-value customers with searchable, color-coded segmentation tables."
-        chipLabel={`${filteredRows.length} customers visible`}
+        chipLabel={totalReportedCustomers > filteredRows.length 
+          ? `${filteredRows.length.toLocaleString()} displayed (${totalReportedCustomers.toLocaleString()} total)`
+          : `${filteredRows.length.toLocaleString()} customers visible`}
         actionLabel="See Insights"
         onActionClick={() => navigate("/insights")}
       />

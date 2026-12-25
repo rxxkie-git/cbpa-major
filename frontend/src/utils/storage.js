@@ -1,5 +1,6 @@
 const STORAGE_KEY = "cbpa-upload-context";
 const PRODUCT_STORAGE_KEY = "cbpa-product-upload-context";
+const ORDER_STORAGE_KEY = "cbpa-order-upload-context";
 
 const getStoredContext = (key = STORAGE_KEY) => {
   if (typeof window === "undefined") {
@@ -137,3 +138,60 @@ export const clearProductUploadContext = () => {
 
   window.sessionStorage.removeItem(PRODUCT_STORAGE_KEY);
 };
+
+export const getOrderUploadContext = () => getStoredContext(ORDER_STORAGE_KEY);
+
+export const getOrderUploadMeta = () => getStoredContext(ORDER_STORAGE_KEY)?.uploadMeta || null;
+
+export const getOrderDatasetId = () => getStoredContext(ORDER_STORAGE_KEY)?.datasetId || null;
+
+export const saveOrderUploadMeta = (file) => {
+  if (typeof window === "undefined" || !file) {
+    return null;
+  }
+
+  const existing = getStoredContext(ORDER_STORAGE_KEY) || {};
+  const uploadMeta = {
+    fileName: file.name,
+    size: file.size,
+    type: file.type || "application/octet-stream",
+    uploadedAt: new Date().toISOString(),
+  };
+
+  persistContext(
+    {
+      ...existing,
+      uploadMeta,
+    },
+    ORDER_STORAGE_KEY
+  );
+
+  return uploadMeta;
+};
+
+export const saveOrderDatasetContext = ({ datasetId, uploadMeta, stats }) => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const existing = getStoredContext(ORDER_STORAGE_KEY) || {};
+
+  return persistContext(
+    {
+      ...existing,
+      datasetId: datasetId || existing.datasetId || null,
+      uploadMeta: uploadMeta || existing.uploadMeta || null,
+      stats: stats || existing.stats || null,
+    },
+    ORDER_STORAGE_KEY
+  );
+};
+
+export const clearOrderUploadContext = () => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(ORDER_STORAGE_KEY);
+};
+

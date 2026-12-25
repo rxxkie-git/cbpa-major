@@ -1,11 +1,12 @@
+import DriveFolderUploadRoundedIcon from "@mui/icons-material/DriveFolderUploadRounded";
 import InsertDriveFileRoundedIcon from "@mui/icons-material/InsertDriveFileRounded";
 import PublishRoundedIcon from "@mui/icons-material/PublishRounded";
 import { alpha, Box, Button, LinearProgress, Paper, Stack, Typography, useTheme } from "@mui/material";
 import { useRef, useState } from "react";
 
-const acceptedFormats = ".csv,.xls,.xlsx";
+const acceptedFormats = ".csv,.tsv,.xls,.xlsx,.zip";
 
-// Drag-and-drop upload area with click-to-browse support.
+// Drag-and-drop upload area with click-to-browse files and folder support.
 const UploadZone = ({
   file,
   isUploading,
@@ -15,19 +16,20 @@ const UploadZone = ({
   onUpload,
   endpointLabel = "/upload",
   title = "Drag and drop your dataset here",
-  description = "Upload CSV, XLS, or XLSX files and send them to the backend endpoint.",
+  description = "Upload CSV, XLS, XLSX, or ZIP files (or all 5 dataset files as a folder).",
   uploadButtonLabel = "Upload Dataset",
 }) => {
   const theme = useTheme();
-  const inputRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
   const [isDragActive, setIsDragActive] = useState(false);
 
-  const handleFiles = (fileList) => {
-    const nextFile = fileList?.[0];
+  const fileList = Array.isArray(file) ? file : file ? [file] : [];
 
-    if (nextFile) {
-      onFileSelect(nextFile);
-    }
+  const handleFiles = (incomingList) => {
+    if (!incomingList || incomingList.length === 0) return;
+    const files = Array.from(incomingList);
+    onFileSelect(files.length === 1 ? files[0] : files);
   };
 
   const handleDrop = (event) => {
@@ -36,13 +38,25 @@ const UploadZone = ({
     handleFiles(event.dataTransfer.files);
   };
 
+  const totalSize = fileList.reduce((acc, f) => acc + (f.size || 0), 0);
+
   return (
     <Paper sx={{ p: { xs: 2.5, md: 3.5 } }}>
       <input
-        ref={inputRef}
+        ref={fileInputRef}
         type="file"
         hidden
+        multiple
         accept={acceptedFormats}
+        onChange={(event) => handleFiles(event.target.files)}
+      />
+
+      <input
+        ref={folderInputRef}
+        type="file"
+        hidden
+        webkitdirectory=""
+        directory=""
         onChange={(event) => handleFiles(event.target.files)}
       />
 
@@ -53,7 +67,7 @@ const UploadZone = ({
         }}
         onDragLeave={() => setIsDragActive(false)}
         onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => fileInputRef.current?.click()}
         sx={{
           cursor: "pointer",
           borderRadius: 5,
@@ -90,21 +104,40 @@ const UploadZone = ({
         <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
           {description} <strong>{endpointLabel}</strong>.
         </Typography>
-        <Button variant="outlined" sx={{ mt: 2.5 }}>
-          Browse Files
-        </Button>
+
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.5}
+          justifyContent="center"
+          sx={{ mt: 2.5 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Button
+            variant="outlined"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Browse Files
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<DriveFolderUploadRoundedIcon />}
+            onClick={() => folderInputRef.current?.click()}
+          >
+            Upload Folder
+          </Button>
+        </Stack>
       </Box>
 
       <Stack spacing={1.5} sx={{ mt: 2.5 }}>
         <Typography variant="body2" color="text.secondary">
-          Supported formats: CSV, XLS, XLSX
+          Supported: CSV, XLS, XLSX, ZIP, or complete dataset folder (df_Customers, df_Orders, df_OrderItems, df_Payments, df_Products)
         </Typography>
 
-        {file ? (
+        {fileList.length > 0 ? (
           <Stack
-            direction="row"
+            direction={{ xs: "column", sm: "row" }}
             spacing={1.5}
-            alignItems="center"
+            alignItems={{ xs: "flex-start", sm: "center" }}
             sx={{
               p: 1.75,
               borderRadius: 3,
@@ -113,14 +146,27 @@ const UploadZone = ({
           >
             <InsertDriveFileRoundedIcon color="primary" />
             <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="subtitle2">{file.name}</Typography>
-              <Typography variant="caption" color="text.secondary">
-                {(file.size / 1024).toFixed(1)} KB
-              </Typography>
+              {fileList.length === 1 ? (
+                <>
+                  <Typography variant="subtitle2">{fileList[0].name}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {(fileList[0].size / 1024).toFixed(1)} KB
+                  </Typography>
+                </>
+              ) : (
+                <>
+                  <Typography variant="subtitle2">
+                    {fileList.length} files selected ({fileList.map((f) => f.name).join(", ")})
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Total: {(totalSize / (1024 * 1024)).toFixed(2)} MB
+                  </Typography>
+                </>
+              )}
             </Box>
 
             <Button variant="contained" onClick={onUpload} disabled={isUploading}>
-              {isUploading ? "Uploading..." : uploadButtonLabel}
+              {isUploading ? "Uploading & Analyzing..." : uploadButtonLabel}
             </Button>
           </Stack>
         ) : null}
@@ -144,4 +190,3 @@ const UploadZone = ({
 };
 
 export default UploadZone;
-

@@ -35,16 +35,19 @@ const ProductUploadTab = () => {
   const [error, setError] = useState("");
   const [response, setResponse] = useState(null);
 
-  const handleFileSelect = (nextFile) => {
-    const isValidType = /\.(csv|xls|xlsx)$/i.test(nextFile.name);
+  const handleFileSelect = (selected) => {
+    const fileList = Array.isArray(selected) ? selected : [selected];
+    const invalidFile = fileList.find(
+      (f) => !/\.(csv|tsv|xls|xlsx|zip)$/i.test(f.name)
+    );
 
-    if (!isValidType) {
-      setError("Please upload a CSV, XLS, or XLSX file.");
+    if (invalidFile) {
+      setError(`File "${invalidFile.name}" is not supported. Please upload CSV, XLS, XLSX, or ZIP files.`);
       setFile(null);
       return;
     }
 
-    setFile(nextFile);
+    setFile(Array.isArray(selected) ? selected[0] : selected);
     setResponse(null);
     setUploadStatus("");
     setError("");

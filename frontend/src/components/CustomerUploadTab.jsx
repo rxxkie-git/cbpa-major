@@ -18,17 +18,17 @@ import { uploadDataset } from "../services/api";
 const uploadChecklist = [
   {
     title: "Accepted formats",
-    detail: "CSV, XLS, and XLSX inputs are validated and sent to the FastAPI backend.",
+    detail: "CSV, TSV, XLS, XLSX, and ZIP inputs are validated and processed.",
     icon: TableChartRoundedIcon,
   },
   {
-    title: "Validation flow",
-    detail: "Basic client-side validation ensures a supported spreadsheet format before submission.",
+    title: "Multi-file & folder upload",
+    detail: "Upload single files or all 5 datasets as a folder (df_Customers, df_Orders, df_OrderItems, df_Payments, df_Products).",
     icon: VerifiedRoundedIcon,
   },
   {
-    title: "Backend-ready contract",
-    detail: "Files are posted to the `/upload` endpoint using FormData, ready for a real backend later.",
+    title: "Automatic multi-table linking",
+    detail: "Relational customer, order, items, and payment streams are joined to compute true Recency, Frequency, and Monetary stats.",
     icon: CloudUploadRoundedIcon,
   },
 ];
@@ -41,23 +41,26 @@ const CustomerUploadTab = () => {
   const [error, setError] = useState("");
   const [response, setResponse] = useState(null);
 
-  const handleFileSelect = (nextFile) => {
-    const isValidType = /\.(csv|xls|xlsx)$/i.test(nextFile.name);
+  const handleFileSelect = (selected) => {
+    const fileList = Array.isArray(selected) ? selected : [selected];
+    const invalidFile = fileList.find(
+      (f) => !/\.(csv|tsv|xls|xlsx|zip)$/i.test(f.name)
+    );
 
-    if (!isValidType) {
-      setError("Please upload a CSV, XLS, or XLSX file.");
+    if (invalidFile) {
+      setError(`File "${invalidFile.name}" is not supported. Please upload CSV, TSV, XLS, XLSX, or ZIP files.`);
       setFile(null);
       return;
     }
 
-    setFile(nextFile);
+    setFile(selected);
     setResponse(null);
     setUploadStatus("");
     setError("");
   };
 
   const handleUpload = async () => {
-    if (!file) {
+    if (!file || (Array.isArray(file) && file.length === 0)) {
       setError("Select a dataset before uploading.");
       return;
     }
@@ -71,7 +74,11 @@ const CustomerUploadTab = () => {
       setResponse(result);
       setUploadStatus(result.message);
     } catch (uploadError) {
-      setError(uploadError?.message || "Upload failed. Please try again.");
+      setError(
+        uploadError?.response?.data?.detail ||
+          uploadError?.message ||
+          "Upload failed. Please try again."
+      );
     } finally {
       setIsUploading(false);
     }
@@ -87,9 +94,9 @@ const CustomerUploadTab = () => {
           error={error}
           onFileSelect={handleFileSelect}
           onUpload={handleUpload}
-          title="Drag and drop your customer dataset here"
-          description="Upload CSV, XLS, or XLSX files for RFM segmentation and analytics"
-          uploadButtonLabel="Upload Customer Dataset"
+          title="Drag and drop your dataset or folder here"
+          description="Upload CSV files or all 5 datasets (df_Customers, df_Orders, df_OrderItems, df_Payments, df_Products) as a folder or zip"
+          uploadButtonLabel="Upload & Run Analytics"
         />
       </Grid>
 
@@ -97,8 +104,8 @@ const CustomerUploadTab = () => {
         <Paper sx={{ p: 2.8, height: "100%" }}>
           <Typography variant="h6">Upload workflow</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-            This tab posts files to the live backend contract and stores dataset context for analytics pages
-            for your project demo.
+            Upload individual transaction files, all 5 dataset CSVs together, or select the entire folder.
+            The backend links customer profiles, order timestamps, payment values, and order items into full RFM metrics.
           </Typography>
 
           <Stack spacing={1.7} sx={{ mt: 2.5 }}>
@@ -140,9 +147,10 @@ const CustomerUploadTab = () => {
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <CheckCircleRoundedIcon color="success" sx={{ fontSize: 34 }} />
                 <Box>
-                  <Typography variant="h6">Dataset uploaded successfully</Typography>
+                  <Typography variant="h6">Dataset processed successfully</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {response.uploadMeta?.fileName} - {response.preview.rows} rows - {response.preview.columns} columns
+                    {response.uploadMeta?.fileName} - {response.preview?.rows} rows - {response.preview?.columns} columns
+                    {response.uploadMeta?.files?.length > 1 ? ` (${response.uploadMeta.files.length} tables linked)` : ""}
                   </Typography>
                 </Box>
               </Stack>
@@ -154,6 +162,11 @@ const CustomerUploadTab = () => {
                 <Button component={RouterLink} to="/dashboard" variant="outlined">
                   Go To Dashboard
                 </Button>
+                {response.productDatasetId ? (
+                  <Button component={RouterLink} to="/product-analysis" variant="outlined" color="secondary">
+                    Product Analysis
+                  </Button>
+                ) : null}
               </Stack>
             </Stack>
 

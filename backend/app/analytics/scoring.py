@@ -190,6 +190,9 @@ def rfm_segment_label(r_score: int, f_score: int, m_score: int) -> str:
         return "About To Sleep"
 
     if f_score >= 3 or m_score >= 4:
+        # High spend with inconsistent recency/frequency = volatile pattern
+        if abs(f_score - m_score) >= 2 or abs(r_score - m_score) >= 3:
+            return "Volatile Customers"
         return "At Risk"
 
     return "Hibernating"
@@ -200,6 +203,7 @@ RFM_SEGMENT_ORDER = (
     "Champions",
     "Loyal Customers",
     "Potential Loyalist",
+    "Volatile Customers",
     "New Customers",
     "Needs Attention",
     "About To Sleep",

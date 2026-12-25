@@ -130,7 +130,14 @@ def _fit_kmeans(matrix: np.ndarray) -> np.ndarray | None:
         return None
 
     try:
-        estimator = KMeans(n_clusters=cluster_count, random_state=42, n_init=10)
+        if len(matrix) > 5000:
+            sample_size = 5000
+            sample_idx = np.random.RandomState(42).choice(len(matrix), size=sample_size, replace=False)
+            estimator = KMeans(n_clusters=cluster_count, random_state=42, n_init=1)
+            estimator.fit(matrix[sample_idx])
+            return estimator.predict(matrix)
+
+        estimator = KMeans(n_clusters=cluster_count, random_state=42, n_init=3)
         return estimator.fit_predict(matrix)
     except Exception:
         return None
@@ -168,7 +175,7 @@ def _safe_silhouette_score(matrix: np.ndarray, labels: np.ndarray) -> float:
         return 0.0
 
     try:
-        sample_size = min(5000, len(matrix)) if len(matrix) > 5000 else None
+        sample_size = min(1500, len(matrix)) if len(matrix) > 1500 else None
         return float(silhouette_score(matrix, labels, sample_size=sample_size, random_state=42))
     except Exception:
         return 0.0

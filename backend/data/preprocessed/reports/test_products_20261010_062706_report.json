@@ -1,0 +1,100 @@
+{
+  "filename": "df_Products.csv",
+  "original_shape": [
+    89316,
+    6
+  ],
+  "final_shape": [
+    27451,
+    6
+  ],
+  "processing_timestamp": "2026-10-10T06:27:05.873435Z",
+  "duplicate_rows_removed": 61865,
+  "total_missing_values": 149,
+  "missing_values_by_column": {
+    "product_category_name": 141,
+    "product_weight_g": 2,
+    "product_length_cm": 2,
+    "product_height_cm": 2,
+    "product_width_cm": 2
+  },
+  "missing_values_filled_count": 149,
+  "missing_fill_strategy": {
+    "product_weight_g": "mean",
+    "product_length_cm": "mean",
+    "product_height_cm": "mean",
+    "product_width_cm": "mean",
+    "product_category_name": "mode"
+  },
+  "numeric_columns": [
+    "product_weight_g",
+    "product_length_cm",
+    "product_height_cm",
+    "product_width_cm"
+  ],
+  "categorical_columns": [
+    "product_id",
+    "product_category_name"
+  ],
+  "datetime_columns": [],
+  "columns_with_inconsistent_types": [],
+  "encoded_columns": {
+    "product_id": "skipped_high_cardinality",
+    "product_category_name": "skipped_high_cardinality"
+  },
+  "binary_categorical_columns": [],
+  "one_hot_encoded_columns": {},
+  "label_encoded_columns": [],
+  "scaled_columns": [
+    "product_id",
+    "product_category_name",
+    "product_weight_g",
+    "product_length_cm",
+    "product_height_cm",
+    "product_width_cm"
+  ],
+  "scaling_method": "standard",
+  "scaling_statistics": {
+    "product_id": {
+      "mean": 0.0,
+      "std": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "product_category_name": {
+      "mean": 0.0,
+      "std": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "product_weight_g": {
+      "mean": 2249.4769936974026,
+      "std": 4219.360440374759,
+      "min": 0.0,
+      "max": 40425.0
+    },
+    "product_length_cm": {
+      "mean": 30.714015082516667,
+      "std": 16.804594982662863,
+      "min": 7.0,
+      "max": 105.0
+    },
+    "product_height_cm": {
+      "mean": 16.896426099311448,
+      "std": 13.633221337304102,
+      "min": 2.0,
+      "max": 105.0
+    },
+    "product_width_cm": {
+      "mean": 23.12204451892601,
+      "std": 12.007749417649759,
+      "min": 6.0,
+      "max": 118.0
+    }
+  },
+  "engineered_features": [],
+  "derived_features_count": 0,
+  "datetime_features_count": 0,
+  "errors": [],
+  "warnings": []
+}

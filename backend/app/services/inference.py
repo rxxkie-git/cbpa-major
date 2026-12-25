@@ -17,16 +17,18 @@ from .product_analysis import _normalize_name, _to_serializable_records
 
 LOGGER = logging.getLogger(__name__)
 
-CLUSTER_COLORS = ["#0F9D8A", "#2563EB", "#F97316", "#A855F7"]
+CLUSTER_COLORS = ["#0F9D8A", "#2563EB", "#F97316", "#A855F7", "#F59E0B"]
 SEGMENT_COLORS = {
     "High Value Customers": "#0F9D8A",
     "Loyal Customers": "#2563EB",
+    "Volatile Customers": "#F59E0B",
     "At Risk Customers": "#F97316",
     "Low Value Customers": "#A855F7",
 }
 SEGMENT_SHORT_LABELS = {
     "High Value Customers": "High Value",
     "Loyal Customers": "Loyal",
+    "Volatile Customers": "Volatile",
     "At Risk Customers": "At Risk",
     "Low Value Customers": "Low Value",
 }
@@ -466,9 +468,22 @@ def _assign_segment_labels(
         )
         labels[at_risk_cluster] = "At Risk Customers"
 
-        for cluster_key in remaining_clusters:
-            if cluster_key != at_risk_cluster:
-                labels[cluster_key] = "Low Value Customers"
+        # If there are additional clusters, assign volatile / oscillating cohort
+        remaining_after_at_risk = [c for c in remaining_clusters if c != at_risk_cluster]
+        if remaining_after_at_risk:
+            # Cluster with highest monetary among remaining is marked Volatile
+            volatile_cluster = max(
+                remaining_after_at_risk,
+                key=lambda cluster_key: float(profile_map[cluster_key]["avgMonetary"]),
+            )
+            labels[volatile_cluster] = "Volatile Customers"
+            for cluster_key in remaining_after_at_risk:
+                if cluster_key != volatile_cluster:
+                    labels[cluster_key] = "Low Value Customers"
+        else:
+            for cluster_key in remaining_clusters:
+                if cluster_key != at_risk_cluster:
+                    labels[cluster_key] = "Low Value Customers"
 
     for cluster_key in ordered_clusters:
         labels.setdefault(cluster_key, "Low Value Customers")
@@ -568,7 +583,7 @@ def _compute_silhouette_score(matrix: np.ndarray, clusters: pd.Series) -> float:
         return 0.0
 
     try:
-        sample_size = min(5000, len(matrix)) if len(matrix) > 5000 else None
+        sample_size = min(1500, len(matrix)) if len(matrix) > 1500 else None
         score = float(silhouette_score(matrix, labels, sample_size=sample_size, random_state=42))
     except Exception:
         return 0.0
@@ -586,10 +601,10 @@ def _compute_elbow_curve(matrix: np.ndarray) -> list[dict[str, float]]:
     if len(matrix) < 3:
         return _fallback_elbow_curve(matrix)
 
-    # Subsample large matrices for fast elbow computation without memory spike
-    if len(matrix) > 10000:
+    # Subsample large matrices for fast elbow computation
+    if len(matrix) > 3000:
         rng = np.random.default_rng(42)
-        sample_indices = rng.choice(len(matrix), size=10000, replace=False)
+        sample_indices = rng.choice(len(matrix), size=3000, replace=False)
         sub_matrix = matrix[sample_indices]
     else:
         sub_matrix = matrix
@@ -599,7 +614,7 @@ def _compute_elbow_curve(matrix: np.ndarray) -> list[dict[str, float]]:
 
     for k in range(2, max_k + 1):
         try:
-            model = KMeans(n_clusters=k, random_state=42, n_init=10)
+            model = KMeans(n_clusters=k, random_state=42, n_init=1)
             model.fit(sub_matrix)
             scale_factor = len(matrix) / len(sub_matrix)
             points.append({"k": k, "inertia": round(float(model.inertia_ * scale_factor), 2)})

@@ -227,7 +227,7 @@ def get_product_analysis_data(
     force_refresh: bool = Query(default=False, alias="forceRefresh"),
     cluster_by: str = Query(default="default", alias="clusterBy"),
     cluster_count: int = Query(default=6, alias="clusterCount", ge=2, le=12),
-    business_context: BusinessContext = Depends(get_business_context),
+    current_user: ClerkUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     frequency_key = frequency.strip().lower()
     if frequency_key not in {"auto", "daily", "monthly"}:
@@ -269,68 +269,85 @@ def get_product_analysis_data(
         return analysis_payload
 
     # 2. Phase 2 fallback: load products and order items from PostgreSQL
-    session = business_context.session
-    business_id = business_context.business_id
+    try:
+        from app.db.session import SessionLocal
+        from app.services.business_service import BusinessService
 
-    # Query order items with order and product details
-    items_stmt = (
-        select(
-            func.coalesce(Product.name, Product.sku, OrderItem.product_id).label("product"),
-            OrderItem.quantity,
-            func.coalesce(OrderItem.total_amount, OrderItem.quantity * OrderItem.unit_price, 0).label("revenue"),
-            OrderItem.unit_price,
-            func.coalesce(Order.order_date, Order.created_at).label("order_date"),
-        )
-        .join(Order, Order.id == OrderItem.order_id)
-        .outerjoin(Product, Product.id == OrderItem.product_id)
-        .where(Order.business_id == business_id)
-    )
-    rows = session.execute(items_stmt).all()
+        if SessionLocal is not None:
+            with SessionLocal() as session:
+                business_service = BusinessService(session)
+                business = business_service.resolve_business_for_user(current_user.user_id)
+                if business is None:
+                    business = business_service.get_or_create_business_for_user(
+                        user_id=current_user.user_id,
+                        business_name=f"Business for {current_user.email or current_user.user_id}",
+                    )
+                business_id = business.id if business else None
 
-    if rows:
-        records = [
-            {
-                "product": r.product,
-                "quantity": float(r.quantity) if r.quantity is not None else 1.0,
-                "revenue": float(r.revenue) if r.revenue is not None else 0.0,
-                "unit_price": float(r.unit_price) if r.unit_price is not None else 0.0,
-                "order_date": r.order_date.isoformat() if r.order_date else None,
-            }
-            for r in rows
-        ]
-        frame = pd.DataFrame(records)
-        return run_product_analytics(
-            frame=frame,
-            forecast_periods=int(forecast_periods),
-            frequency=frequency_key,
-            cluster_by=cluster_by,
-            cluster_count=int(cluster_count),
-        )
+                if business_id:
+                    # Query order items with order and product details
+                    items_stmt = (
+                        select(
+                            func.coalesce(Product.name, Product.sku, OrderItem.product_id).label("product"),
+                            OrderItem.quantity,
+                            func.coalesce(OrderItem.total_amount, OrderItem.quantity * OrderItem.unit_price, 0).label("revenue"),
+                            OrderItem.unit_price,
+                            func.coalesce(Order.order_date, Order.created_at).label("order_date"),
+                        )
+                        .join(Order, Order.id == OrderItem.order_id)
+                        .outerjoin(Product, Product.id == OrderItem.product_id)
+                        .where(Order.business_id == business_id)
+                    )
+                    rows = session.execute(items_stmt).all()
 
-    # Fallback if no order items: query products
-    products = session.execute(
-        select(Product).where(Product.business_id == business_id)
-    ).scalars().all()
+                    if rows:
+                        records = [
+                            {
+                                "product": r.product,
+                                "quantity": float(r.quantity) if r.quantity is not None else 1.0,
+                                "revenue": float(r.revenue) if r.revenue is not None else 0.0,
+                                "unit_price": float(r.unit_price) if r.unit_price is not None else 0.0,
+                                "order_date": r.order_date.isoformat() if r.order_date else None,
+                            }
+                            for r in rows
+                        ]
+                        frame = pd.DataFrame(records)
+                        return run_product_analytics(
+                            frame=frame,
+                            forecast_periods=int(forecast_periods),
+                            frequency=frequency_key,
+                            cluster_by=cluster_by,
+                            cluster_count=int(cluster_count),
+                        )
 
-    if products:
-        records = [
-            {
-                "product": p.name or p.sku or p.id,
-                "quantity": 1.0,
-                "revenue": float(p.price) if p.price is not None else 0.0,
-                "unit_price": float(p.price) if p.price is not None else 0.0,
-                "order_date": p.created_at.isoformat() if p.created_at else None,
-            }
-            for p in products
-        ]
-        frame = pd.DataFrame(records)
-        return run_product_analytics(
-            frame=frame,
-            forecast_periods=int(forecast_periods),
-            frequency=frequency_key,
-            cluster_by=cluster_by,
-            cluster_count=int(cluster_count),
-        )
+                    # Fallback if no order items: query products
+                    products = session.execute(
+                        select(Product).where(Product.business_id == business_id)
+                    ).scalars().all()
+
+                    if products:
+                        records = [
+                            {
+                                "product": p.name or p.sku or p.id,
+                                "quantity": 1.0,
+                                "revenue": float(p.price) if p.price is not None else 0.0,
+                                "unit_price": float(p.price) if p.price is not None else 0.0,
+                                "order_date": p.created_at.isoformat() if p.created_at else None,
+                            }
+                            for p in products
+                        ]
+                        frame = pd.DataFrame(records)
+                        return run_product_analytics(
+                            frame=frame,
+                            forecast_periods=int(forecast_periods),
+                            frequency=frequency_key,
+                            cluster_by=cluster_by,
+                            cluster_count=int(cluster_count),
+                        )
+    except Exception:
+        pass
+
+
 
     # If no data is available
     return {
