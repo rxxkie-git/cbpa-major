@@ -37,6 +37,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ChartCard from "../components/ChartCard";
+import RfmScatterCard from "../components/charts/RfmScatterCard";
 import {
   getReuiAxisProps,
   getReuiGridProps,
@@ -50,6 +51,7 @@ import LoadingState from "../components/LoadingState";
 import NoDatasetState from "../components/NoDatasetState";
 import PageHeader from "../components/PageHeader";
 import PcaScatter3D from "../components/PcaScatter3D";
+import TiltedCard from "../components/TiltedCard";
 import useApiData from "../hooks/useApiData";
 import { getAnalysisResults } from "../services/api";
 import { getDatasetId } from "../utils/storage";
@@ -68,6 +70,23 @@ const emptyResults = {
     bestSilhouetteScore: 0,
     candidateScores: [],
   },
+};
+
+const getProfileInsight = (label = "") => {
+  const lower = String(label).toLowerCase();
+  if (lower.includes("high")) {
+    return "Top revenue drivers with frequent, recent orders. Prioritize VIP perks and early product access.";
+  }
+  if (lower.includes("loyal")) {
+    return "Consistent repeat buyers. Ideal for subscription bundles, referral incentives, and tier upgrades.";
+  }
+  if (lower.includes("volatile") || lower.includes("attention")) {
+    return "Moderate cadence with rising recency. Target with personalized reminders and time-bound offers.";
+  }
+  if (lower.includes("risk")) {
+    return "Long time since last purchase and low frequency. Trigger win-back campaigns and reactivation discounts.";
+  }
+  return "Monitor recency and order cadence to tailor retention and cross-sell campaigns.";
 };
 
 // Analysis page explains how the clustering model behaved and how the clusters look.
@@ -354,64 +373,20 @@ const Results = () => {
         </Grid>
 
         <Grid item xs={12} lg={8}>
-          <ChartCard
-            title="RFM Scatter Plot"
-            subtitle="Recency vs frequency, with bubble size representing monetary value."
-            height={360}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 14, right: 20, bottom: 12, left: 6 }}>
-                <CartesianGrid {...getReuiGridProps(theme)} />
-                <XAxis
-                  type="number"
-                  dataKey="recency"
-                  name="Recency"
-                  {...getReuiAxisProps(theme)}
-                />
-                <YAxis
-                  type="number"
-                  dataKey="frequency"
-                  name="Frequency"
-                  {...getReuiAxisProps(theme)}
-                />
-                <ZAxis type="number" dataKey="monetary" range={[130, 560]} name="Monetary" />
-                <Tooltip
-                  cursor={{ strokeDasharray: "4 4", stroke: alpha("#94A3B8", 0.6) }}
-                  content={
-                    <ReuiTooltip
-                      hideLabel
-                      valueFormatter={(value, name) => {
-                        if (name === "Monetary") {
-                          return [formatCurrency(value), name];
-                        }
-                        return [Number(value).toFixed(2), name];
-                      }}
-                    />
-                  }
-                />
-                <Legend content={<ReuiLegend />} />
-                {clusterSeries.map((cluster) => (
-                  <Scatter
-                    key={cluster.cluster}
-                    name={cluster.label}
-                    data={cluster.points}
-                    fill={cluster.fill}
-                    fillOpacity={0.92}
-                    stroke={alpha(cluster.fill, 0.78)}
-                    strokeWidth={1.4}
-                  />
-                ))}
-              </ScatterChart>
-            </ResponsiveContainer>
-          </ChartCard>
+          <RfmScatterCard
+            clusterDistribution={clusterDistribution}
+            scatterData={scatterData}
+            clusterBy={clusterBy}
+            clusterCount={clusterCount}
+          />
         </Grid>
 
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12}>
           <ChartCard
             title="Elbow Method"
             subtitle="Within-cluster sum of squares across different K values."
             badge={`Optimal K: ${data.optimalK}`}
-            height={290}
+            height={280}
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.elbowMethod} margin={{ top: 10, right: 14, left: 0, bottom: 0 }}>
@@ -434,39 +409,132 @@ const Results = () => {
           </ChartCard>
         </Grid>
 
-        <Grid item xs={12} lg={6}>
-          <Paper sx={{ p: 2.5, height: "100%" }}>
+        <Grid item xs={12}>
+          <Paper sx={{ p: 2.5 }}>
             <Stack direction="row" spacing={1.3} alignItems="center">
               <InsightsRoundedIcon color="secondary" />
               <Box>
                 <Typography variant="h6">Cluster Profiles</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.6 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>
                   Average RFM values help interpret each segment in business language.
                 </Typography>
               </Box>
             </Stack>
 
-            <Stack spacing={1.5} sx={{ mt: 2.4 }}>
-              {clusterProfiles.map((profile) => (
-                <Box
-                  key={profile.cluster}
-                  sx={{
-                    p: 2,
-                    borderRadius: "24px",
-                    backgroundColor: alpha(profile.fill, 0.08),
-                    border: "1px solid",
-                    borderColor: alpha(profile.fill, 0.22),
-                  }}
-                >
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                    {profile.cluster} - {profile.label}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8 }}>
-                    Avg Recency: {profile.avgRecency} days - Avg Frequency: {profile.avgFrequency} - Avg Monetary: {formatCurrency(profile.avgMonetary)}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
+            <Grid container spacing={2.2} sx={{ mt: 0.8 }}>
+              {clusterProfiles.map((profile) => {
+                const distMatch = clusterDistribution.find((d) => d.cluster === profile.cluster);
+                const totalAll = clusterDistribution.reduce((sum, d) => sum + Number(d.customers || 0), 0);
+                const customerCount = Number(profile.customers ?? distMatch?.customers ?? 0);
+                const sharePct = totalAll > 0 ? ((customerCount / totalAll) * 100).toFixed(1) : null;
+                const estRevenue = customerCount > 0 ? customerCount * Number(profile.avgMonetary || 0) : null;
+
+                return (
+                  <Grid item xs={12} sm={6} lg={3} key={profile.cluster}>
+                    <TiltedCard
+                      containerWidth="100%"
+                      containerHeight="100%"
+                      rotateAmplitude={6}
+                      scaleOnHover={1.02}
+                      glare={0.25}
+                      shadow={0.25}
+                      borderRadius="20px"
+                      showTooltip={false}
+                      backContent={
+                        <Box
+                          sx={{
+                            p: 2.2,
+                            minHeight: 168,
+                            height: "100%",
+                            borderRadius: "20px",
+                            backgroundColor: theme.palette.mode === "dark" ? "#1e1e24" : "#ffffff",
+                            border: "1px solid",
+                            borderColor: alpha(profile.fill, 0.45),
+                            display: "flex",
+                            flexDirection: "column",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                              {profile.cluster} - {profile.label}
+                            </Typography>
+                            {sharePct ? (
+                              <Chip
+                                size="small"
+                                label={`${sharePct}% share`}
+                                sx={{
+                                  height: 22,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  bgcolor: alpha(profile.fill, 0.2),
+                                  color: profile.fill,
+                                }}
+                              />
+                            ) : null}
+                          </Stack>
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.8, fontSize: 12.5, lineHeight: 1.45 }}>
+                            {getProfileInsight(profile.label)}
+                          </Typography>
+                          {estRevenue !== null ? (
+                            <Typography variant="caption" sx={{ mt: 1, fontWeight: 700 }}>
+                              {`Est. Value: ${formatCurrency(estRevenue)}`}
+                            </Typography>
+                          ) : null}
+                        </Box>
+                      }
+                    >
+                      <Box
+                        sx={{
+                          p: 2.2,
+                          minHeight: 168,
+                          height: "100%",
+                          borderRadius: "20px",
+                          backgroundColor: alpha(profile.fill, 0.08),
+                          border: "1px solid",
+                          borderColor: alpha(profile.fill, 0.24),
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "space-between",
+                        }}
+                      >
+                        <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+                            {profile.cluster}
+                          </Typography>
+                          {customerCount > 0 ? (
+                            <Chip
+                              size="small"
+                              label={`${customerCount.toLocaleString()}`}
+                              sx={{
+                                height: 22,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                bgcolor: alpha(profile.fill, 0.16),
+                                color: profile.fill,
+                              }}
+                            />
+                          ) : null}
+                        </Stack>
+
+                        <Typography variant="h6" sx={{ mt: 1, fontWeight: 800 }}>
+                          {profile.label}
+                        </Typography>
+
+                        <Stack spacing={0.3} sx={{ mt: 1.2 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            {`Avg Recency: ${profile.avgRecency} days`}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {`Avg Frequency: ${profile.avgFrequency} · Avg Monetary: ${formatCurrency(profile.avgMonetary)}`}
+                          </Typography>
+                        </Stack>
+                      </Box>
+                    </TiltedCard>
+                  </Grid>
+                );
+              })}
+            </Grid>
           </Paper>
         </Grid>
       </Grid>

@@ -154,6 +154,53 @@ def get_analysis_results(
         raise
 
 
+@router.get("/analyze/points")
+def get_analysis_points(
+    request: Request,
+    dataset_id: str | None = Query(default=None, alias="datasetId"),
+    cluster_by: str = Query(default="default", alias="clusterBy"),
+    cluster_count: int = Query(default=0, alias="clusterCount", ge=0, le=12),
+    current_user: ClerkUser = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Return compact [id, cluster, recency, frequency, monetary] tuples for all customers."""
+    try:
+        dataset = _load_customer_dataset(request, dataset_id)
+        analysis_result = dataset.get("analysis", {})
+        customer_rows = dataset.get("results", {}).get("customers")
+        if not isinstance(customer_rows, list) or not customer_rows:
+            return {"totalPoints": 0, "points": []}
+
+        rows = customer_rows
+        optimal_k = int(analysis_result.get("optimalK", 0) or 0)
+        if cluster_by != "default" or (cluster_count != 0 and cluster_count != optimal_k):
+            customer_frame = pd.DataFrame(customer_rows)
+            rerun = rerun_customer_clustering(
+                customer_frame,
+                cluster_by=cluster_by,
+                cluster_count=cluster_count or optimal_k or 4,
+            )
+            rows = rerun.get("clusteredCustomers") or customer_rows
+
+        points = [
+            [
+                row.get("id"),
+                row.get("cluster", "Cluster 1"),
+                round(float(row.get("recency", 0) or 0), 2),
+                round(float(row.get("frequency", 0) or 0), 2),
+                round(float(row.get("monetary", 0) or 0), 2),
+            ]
+            for row in rows
+        ]
+        return {
+            "totalPoints": len(points),
+            "points": points,
+        }
+    except HTTPException as e:
+        if e.status_code == 503:
+            return {"totalPoints": 0, "points": []}
+        raise
+
+
 @router.get("/results")
 def get_results_data(
     request: Request,

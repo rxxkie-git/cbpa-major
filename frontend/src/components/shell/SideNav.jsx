@@ -23,8 +23,8 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import { alpha } from "@mui/material/styles";
+import ChartCurveIcon from "../ChartCurveIcon";
 
 import { ROUTES, navigationGroups } from "../../app/navigation.js";
 
@@ -44,7 +44,7 @@ const SideNav = ({ onNavigate }) => (
           color: "primary.contrastText",
         }}
       >
-        <InsightsRoundedIcon fontSize="small" />
+        <ChartCurveIcon size={20} />
       </Box>
       <Box>
         <Typography variant="subtitle1" fontWeight={800} lineHeight={1.2}>

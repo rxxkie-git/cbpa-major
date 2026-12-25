@@ -1,5 +1,5 @@
-import AutoGraphRoundedIcon from "@mui/icons-material/AutoGraphRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
+import ChartCurveIcon from "./ChartCurveIcon";
 import {
   Box,
   Divider,
@@ -105,7 +105,7 @@ const SidebarContent = ({ onNavigate }) => {
               boxShadow: "0 4px 14px rgba(0, 0, 0, 0.16)",
             }}
           >
-            <AutoGraphRoundedIcon sx={{ fontSize: 22 }} />
+            <ChartCurveIcon size={22} />
           </Box>
 
           <Box>

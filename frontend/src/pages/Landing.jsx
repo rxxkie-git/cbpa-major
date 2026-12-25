@@ -25,6 +25,8 @@ import {
 import { Link as RouterLink } from "react-router-dom";
 import { SignInButton, useAuth } from "@clerk/clerk-react";
 import { landingQuickLinks } from "../utils/navigation";
+import ChartCurveIcon from "../components/ChartCurveIcon";
+import TiltedCard, { TiltedCardLayer } from "../components/TiltedCard";
 
 const workflowSteps = [
   {
@@ -69,10 +71,10 @@ const highlights = [
 ];
 
 const previewSegments = [
-  { name: "Champions", share: "34%", width: "78%" },
-  { name: "Loyal Buyers", share: "29%", width: "64%" },
-  { name: "Promising", share: "22%", width: "48%" },
-  { name: "At Risk", share: "15%", width: "32%" },
+  { name: "High Value", share: "34%", width: "78%", color: "#00997a" },
+  { name: "Loyal", share: "29%", width: "64%", color: "#1d5bf0" },
+  { name: "Volatile", share: "22%", width: "48%", color: "#f97316" },
+  { name: "At Risk", share: "15%", width: "32%", color: "#a855f7" },
 ];
 
 // Public-facing landing page styled to match the CBPA Studio monochrome workspace.
@@ -133,7 +135,7 @@ const Landing = ({ mode = "dark", onToggleTheme }) => {
                   color: theme.palette.primary.contrastText,
                 }}
               >
-                <AutoGraphRoundedIcon fontSize="small" />
+                <ChartCurveIcon size={20} />
               </Box>
               <Box>
                 <Typography
@@ -353,141 +355,274 @@ const Landing = ({ mode = "dark", onToggleTheme }) => {
 
           {/* Studio Preview Card */}
           <Grid item xs={12} md={6}>
-            <Paper
-              sx={{
-                p: { xs: 2.5, md: 3.5 },
-                borderRadius: "24px",
-                backgroundColor: surface,
-                border: `1px solid ${border}`,
-                position: "relative",
-              }}
-            >
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                sx={{ pb: 2.5, borderBottom: `1px solid ${border}` }}
-              >
-                <Stack direction="row" spacing={1.25} alignItems="center">
-                  <Box
-                    sx={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      backgroundColor: "#149766",
-                    }}
-                  />
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: ink }}>
-                    CBPA Studio · Workspace Preview
-                  </Typography>
-                </Stack>
-                <Chip
-                  label="Silhouette 0.68"
-                  size="small"
+            <TiltedCard
+              containerWidth="100%"
+              containerHeight="auto"
+              rotateAmplitude={8}
+              scaleOnHover={1.03}
+              glare={0.4}
+              shadow={0.5}
+              borderRadius="24px"
+              captionText="Click to flip preview"
+              backContent={
+                <Paper
                   sx={{
-                    fontWeight: 600,
-                    fontSize: "0.75rem",
-                    backgroundColor: raised,
-                    color: ink,
+                    height: "100%",
+                    p: { xs: 2.5, md: 3.5 },
+                    borderRadius: "24px",
+                    backgroundColor: surface,
                     border: `1px solid ${border}`,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
                   }}
-                />
-              </Stack>
-
-              <Grid container spacing={1.75} sx={{ mt: 1.5 }}>
-                {[
-                  { label: "Active Customers", value: "4,372", delta: "+12.4%" },
-                  { label: "Total Revenue", value: "$891.1K", delta: "+8.9%" },
-                  { label: "Clusters Found", value: "4 Cohorts", delta: "Optimal K" },
-                ].map((kpi) => (
-                  <Grid item xs={12} sm={4} key={kpi.label}>
-                    <Box
-                      sx={{
-                        p: 2,
-                        borderRadius: "16px",
-                        backgroundColor: raised,
-                        border: `1px solid ${border}`,
-                      }}
-                    >
-                      <Typography variant="caption" sx={{ color: muted }}>
-                        {kpi.label}
-                      </Typography>
-                      <Typography variant="h6" sx={{ color: ink, mt: 0.5, fontWeight: 700 }}>
-                        {kpi.value}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ color: "#149766", fontWeight: 600, display: "block", mt: 0.25 }}
-                      >
-                        {kpi.delta}
-                      </Typography>
-                    </Box>
-                  </Grid>
-                ))}
-              </Grid>
-
-              <Box
-                sx={{
-                  mt: 2.25,
-                  p: 2.5,
-                  borderRadius: "16px",
-                  backgroundColor: raised,
-                  border: `1px solid ${border}`,
-                }}
-              >
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{ mb: 2 }}
                 >
-                  <Typography variant="subtitle2" sx={{ color: ink, fontWeight: 700 }}>
-                    Segment Distribution
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: muted }}>
-                    RFM K-Means Output
-                  </Typography>
-                </Stack>
-
-                <Stack spacing={1.6}>
-                  {previewSegments.map((seg) => (
-                    <Box key={seg.name}>
-                      <Stack
-                        direction="row"
-                        justifyContent="space-between"
-                        sx={{ mb: 0.6 }}
-                      >
-                        <Typography variant="body2" sx={{ color: ink, fontWeight: 600 }}>
-                          {seg.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{ color: muted, fontWeight: 600 }}>
-                          {seg.share}
-                        </Typography>
-                      </Stack>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    sx={{ pb: 2.5, borderBottom: `1px solid ${border}` }}
+                  >
+                    <Stack direction="row" spacing={1.25} alignItems="center">
                       <Box
                         sx={{
-                          height: 7,
-                          borderRadius: "999px",
-                          backgroundColor: isDark
-                            ? "rgba(255,255,255,0.08)"
-                            : "rgba(0,0,0,0.08)",
-                          overflow: "hidden",
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          backgroundColor: "#149766",
+                        }}
+                      />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: ink }}>
+                        CBPA Studio · Model Diagnostics
+                      </Typography>
+                    </Stack>
+                    <Chip
+                      label="Click to flip back"
+                      size="small"
+                      sx={{
+                        fontWeight: 600,
+                        fontSize: "0.75rem",
+                        backgroundColor: raised,
+                        color: ink,
+                        border: `1px solid ${border}`,
+                      }}
+                    />
+                  </Stack>
+
+                  <Stack spacing={1.75} sx={{ my: 2.5 }}>
+                    {[
+                      {
+                        title: "RFM Feature Scaling",
+                        detail: "Standardized Recency, Frequency & Monetary vectors",
+                        metric: "3D PCA",
+                      },
+                      {
+                        title: "K-Means Centroids",
+                        detail: "Auto-tuned K via Elbow & Silhouette validation",
+                        metric: "K = 4",
+                      },
+                      {
+                        title: "Demand & Stock Sync",
+                        detail: "Cohort velocity linked to SKU reorder thresholds",
+                        metric: "Live",
+                      },
+                    ].map((row) => (
+                      <Box
+                        key={row.title}
+                        sx={{
+                          p: 2,
+                          borderRadius: "16px",
+                          backgroundColor: raised,
+                          border: `1px solid ${border}`,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 2,
                         }}
                       >
-                        <Box
+                        <Box>
+                          <Typography variant="subtitle2" sx={{ color: ink, fontWeight: 700 }}>
+                            {row.title}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: muted }}>
+                            {row.detail}
+                          </Typography>
+                        </Box>
+                        <Chip
+                          label={row.metric}
+                          size="small"
                           sx={{
-                            height: "100%",
-                            width: seg.width,
-                            borderRadius: "999px",
-                            backgroundColor: ink,
+                            fontWeight: 700,
+                            fontSize: "0.72rem",
+                            backgroundColor: surface,
+                            color: ink,
+                            border: `1px solid ${border}`,
                           }}
                         />
                       </Box>
-                    </Box>
-                  ))}
-                </Stack>
-              </Box>
-            </Paper>
+                    ))}
+                  </Stack>
+
+                  <Typography variant="caption" sx={{ color: muted }}>
+                    Powered by scikit-learn RFM clustering · Click anywhere on card to return
+                  </Typography>
+                </Paper>
+              }
+            >
+              <Paper
+                sx={{
+                  p: { xs: 2.5, md: 3.5 },
+                  borderRadius: "24px",
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                  position: "relative",
+                }}
+              >
+                <TiltedCardLayer depth={14}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    sx={{ pb: 2.5, borderBottom: `1px solid ${border}` }}
+                  >
+                    <Stack direction="row" spacing={1.25} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          backgroundColor: "#149766",
+                        }}
+                      />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: ink }}>
+                        CBPA Studio · Workspace Preview
+                      </Typography>
+                    </Stack>
+                    <Chip
+                      label="Silhouette 0.68"
+                      size="small"
+                      sx={{
+                        fontWeight: 600,
+                        fontSize: "0.75rem",
+                        backgroundColor: raised,
+                        color: ink,
+                        border: `1px solid ${border}`,
+                      }}
+                    />
+                  </Stack>
+                </TiltedCardLayer>
+
+                <TiltedCardLayer depth={24}>
+                  <Grid container spacing={1.75} sx={{ mt: 1.5 }}>
+                    {[
+                      { label: "Active Customers", value: "4,372", delta: "+12.4%" },
+                      { label: "Total Revenue", value: "$891.1K", delta: "+8.9%" },
+                      { label: "Clusters Found", value: "4 Cohorts", delta: "Optimal K" },
+                    ].map((kpi) => (
+                      <Grid item xs={12} sm={4} key={kpi.label}>
+                        <Box
+                          sx={{
+                            p: 2,
+                            borderRadius: "16px",
+                            backgroundColor: raised,
+                            border: `1px solid ${border}`,
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ color: muted }}>
+                            {kpi.label}
+                          </Typography>
+                          <Typography variant="h6" sx={{ color: ink, mt: 0.5, fontWeight: 700 }}>
+                            {kpi.value}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#149766", fontWeight: 600, display: "block", mt: 0.25 }}
+                          >
+                            {kpi.delta}
+                          </Typography>
+                        </Box>
+                      </Grid>
+                    ))}
+                  </Grid>
+                </TiltedCardLayer>
+
+                <TiltedCardLayer depth={32}>
+                  <Box
+                    sx={{
+                      mt: 2.25,
+                      p: 2.5,
+                      borderRadius: "16px",
+                      backgroundColor: raised,
+                      border: `1px solid ${border}`,
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      sx={{ mb: 2 }}
+                    >
+                      <Typography variant="subtitle2" sx={{ color: ink, fontWeight: 700 }}>
+                        Segment Distribution
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: muted }}>
+                        RFM K-Means Output
+                      </Typography>
+                    </Stack>
+
+                    <Stack spacing={1.6}>
+                      {previewSegments.map((seg) => (
+                        <Box key={seg.name}>
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            alignItems="center"
+                            sx={{ mb: 0.6 }}
+                          >
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Box
+                                sx={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: "50%",
+                                  backgroundColor: seg.color,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Typography variant="body2" sx={{ color: ink, fontWeight: 600 }}>
+                                {seg.name}
+                              </Typography>
+                            </Stack>
+                            <Typography variant="body2" sx={{ color: muted, fontWeight: 600 }}>
+                              {seg.share}
+                            </Typography>
+                          </Stack>
+                          <Box
+                            sx={{
+                              height: 7,
+                              borderRadius: "999px",
+                              backgroundColor: isDark
+                                ? "rgba(255,255,255,0.08)"
+                                : "rgba(0,0,0,0.08)",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                height: "100%",
+                                width: seg.width,
+                                borderRadius: "999px",
+                                backgroundColor: ink,
+                              }}
+                            />
+                          </Box>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Box>
+                </TiltedCardLayer>
+              </Paper>
+            </TiltedCard>
           </Grid>
         </Grid>
       </Container>

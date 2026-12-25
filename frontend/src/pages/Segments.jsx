@@ -4,11 +4,13 @@ import {
   alpha,
   Avatar,
   Box,
+  Button,
   Chip,
   FormControl,
   Grid,
   InputAdornment,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Paper,
   Select,
@@ -24,6 +26,7 @@ import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import NoDatasetState from "../components/NoDatasetState";
 import PageHeader from "../components/PageHeader";
+import TiltedCard from "../components/TiltedCard";
 import useApiData from "../hooks/useApiData";
 import { getClusteringOutput } from "../services/api";
 import { getDatasetId } from "../utils/storage";
@@ -44,7 +47,8 @@ const Segments = () => {
   const theme = useTheme();
   const hasDataset = Boolean(getDatasetId());
   const [clusterBy, setClusterBy] = useState("default");
-  const [clusterCount, setClusterCount] = useState(4);
+  const [clusterCount, setClusterCount] = useState(0);
+  const [draftClusterCount, setDraftClusterCount] = useState("4");
   const { data, loading, error, reload } = useApiData(
     useCallback(() => getClusteringOutput({ clusterBy, clusterCount }), [clusterBy, clusterCount]),
     emptySegments,
@@ -54,6 +58,17 @@ const Segments = () => {
   const [selectedSegment, setSelectedSegment] = useState("All");
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue);
+
+  useEffect(() => {
+    setSelectedSegment("All");
+  }, [clusterBy, clusterCount]);
+
+  const applyClusterCount = () => {
+    const parsed = Number(draftClusterCount);
+    const clamped = Number.isFinite(parsed) ? Math.min(12, Math.max(2, Math.round(parsed))) : 4;
+    setDraftClusterCount(String(clamped));
+    setClusterCount(clamped);
+  };
 
   const customers = Array.isArray(data?.customers) ? data.customers : [];
   const hasCustomerData = customers.length > 0;
@@ -146,7 +161,10 @@ const Segments = () => {
   );
 
   const filteredRows = customers.filter((customer) => {
-    const matchesSegment = selectedSegment === "All" || customer.segment === selectedSegment;
+    const matchesSegment =
+      selectedSegment === "All" ||
+      customer.segment === selectedSegment ||
+      customer.cluster === selectedSegment;
     const haystack = `${customer.id} ${customer.customerName} ${customer.city}`.toLowerCase();
     const matchesSearch = haystack.includes(deferredSearch.trim().toLowerCase());
 
@@ -234,7 +252,7 @@ const Segments = () => {
         onActionClick={() => navigate("/insights")}
       />
 
-      {loading ? <Paper sx={{ p: 1.5, mb: 2 }}><Typography variant="body2" color="text.secondary">Refreshing customer segments...</Typography></Paper> : null}
+      {loading ? <LinearProgress sx={{ mb: 2, borderRadius: 999 }} /> : null}
       {error ? (
         <Paper sx={{ p: 1.5, mb: 2 }}>
           <Typography variant="body2" color="warning.main">
@@ -262,14 +280,21 @@ const Segments = () => {
               {`Best silhouette score: ${Number(data.modelMeta?.bestSilhouetteScore || 0).toFixed(2)}`}
             </Typography>
 
-            <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ mt: 1.5 }} alignItems="center">
-              <FormControl size="small" sx={{ minWidth: 220 }}>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ mt: 1.75 }} alignItems={{ xs: "stretch", md: "center" }}>
+              <FormControl size="small" sx={{ minWidth: 250 }}>
                 <InputLabel id="customer-cluster-by-label">Cluster By</InputLabel>
                 <Select
                   labelId="customer-cluster-by-label"
                   label="Cluster By"
                   value={clusterBy}
-                  onChange={(event) => setClusterBy(event.target.value)}
+                  onChange={(event) => {
+                    const nextBy = event.target.value;
+                    setClusterBy(nextBy);
+                    if (nextBy !== "default" && clusterCount === 0) {
+                      const parsed = Number(draftClusterCount);
+                      setClusterCount(Number.isFinite(parsed) && parsed >= 2 ? parsed : 4);
+                    }
+                  }}
                 >
                   <MenuItem value="default">Default (Recency + Frequency + Monetary)</MenuItem>
                   <MenuItem value="recency_frequency">Recency + Frequency</MenuItem>
@@ -285,123 +310,190 @@ const Segments = () => {
                 size="small"
                 label="Cluster Count"
                 type="number"
-                value={clusterCount}
-                onChange={(event) => setClusterCount(Number(event.target.value))}
+                value={draftClusterCount}
+                onChange={(event) => setDraftClusterCount(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    applyClusterCount();
+                  }
+                }}
                 inputProps={{ min: 2, max: 12 }}
-                sx={{ width: 160 }}
+                sx={{ width: { xs: "100%", md: 140 } }}
               />
 
+              <Button
+                variant="contained"
+                size="small"
+                onClick={applyClusterCount}
+                disabled={loading}
+                sx={{ height: 40, px: 2.2, borderRadius: "12px" }}
+              >
+                Apply
+              </Button>
+
               <Chip label={`Cluster by: ${clusterBy}`} variant="outlined" />
-              <Chip label={`Cluster count: ${clusterCount}`} variant="outlined" />
+              <Chip label={`Cluster count: ${clusterCount === 0 ? "Auto" : clusterCount}`} variant="outlined" />
             </Stack>
           </Paper>
         </Grid>
 
-        {segments.map((segment) => (
-          <Grid item xs={12} sm={6} lg={3} key={segment.segment}>
-            <Paper
-              sx={{
-                p: 2.4,
-                height: "100%",
-                backgroundColor: alpha(getSegmentColor(segment.segment), 0.08),
-                borderColor: alpha(getSegmentColor(segment.segment), 0.18),
-              }}
-            >
-              <Typography variant="subtitle2" color="text.secondary">
-                {segment.segment}
-              </Typography>
-              <Typography variant="h4" sx={{ mt: 1 }}>
-                {segment.value}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.9 }}>
-                Customers assigned to this segment after clustering.
-              </Typography>
-            </Paper>
-          </Grid>
-        ))}
-
         {clusterStats.length > 0 ? (
           <Grid item xs={12}>
-            <Paper sx={{ p: 2.4 }}>
-              <Stack direction="row" spacing={1.2} alignItems="center" sx={{ mb: 1.6 }}>
-                <HubRoundedIcon color="primary" />
-                <Box>
-                  <Typography variant="h6">Cluster Snapshot</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Live cluster distribution, high-risk concentration, and monetary contribution.
-                  </Typography>
-                </Box>
+            <Paper sx={{ p: 2.5, borderRadius: "22px" }}>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1.2}
+                alignItems={{ xs: "flex-start", sm: "center" }}
+                justifyContent="space-between"
+                sx={{ mb: 2.2 }}
+              >
+                <Stack direction="row" spacing={1.2} alignItems="center">
+                  <HubRoundedIcon color="primary" />
+                  <Box>
+                    <Typography variant="h6">Cluster Snapshot</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Click any cluster card to filter the customer table below.
+                    </Typography>
+                  </Box>
+                </Stack>
+                {selectedSegment !== "All" ? (
+                  <Chip
+                    clickable
+                    size="small"
+                    label={`Filtering: ${selectedSegment} ×`}
+                    onClick={() => setSelectedSegment("All")}
+                    color="primary"
+                    sx={{ fontWeight: 600, borderRadius: "10px" }}
+                  />
+                ) : null}
               </Stack>
 
-              <Grid container spacing={1.5}>
+              <Grid container spacing={2}>
                 {clusterStats.map((item) => {
                   const tone = clusterColor(item.cluster);
                   const ratio = (item.customers / maxClusterCount) * 100;
+                  const isSelected = selectedSegment === item.cluster;
+                  const isDark = theme.palette.mode === "dark";
 
                   return (
-                    <Grid item xs={12} md={6} lg={3} key={item.cluster}>
-                      <Paper
-                        variant="outlined"
-                        sx={{
-                          p: 1.8,
-                          borderRadius: 3,
-                          borderColor: alpha(tone, 0.35),
-                          backgroundColor: alpha(tone, 0.08),
-                        }}
+                    <Grid item xs={12} sm={6} lg={3} key={item.cluster}>
+                      <TiltedCard
+                        containerWidth="100%"
+                        containerHeight="auto"
+                        rotateAmplitude={6}
+                        scaleOnHover={1.02}
+                        glare={0.28}
+                        shadow={0.35}
+                        borderRadius="20px"
+                        showTooltip={false}
+                        onClick={() =>
+                          setSelectedSegment((prev) =>
+                            prev === item.cluster ? "All" : item.cluster
+                          )
+                        }
                       >
-                        <Stack direction="row" justifyContent="space-between" alignItems="center">
-                          <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                            {item.cluster}
-                          </Typography>
-                          <Chip
-                            label={`${item.customers} customers`}
-                            size="small"
-                            sx={{
-                              bgcolor: alpha(tone, 0.16),
-                              color: tone,
-                              fontWeight: 700,
-                            }}
-                          />
-                        </Stack>
-
-                        <Box
+                        <Paper
+                          elevation={0}
                           sx={{
-                            mt: 1.2,
-                            height: 8,
-                            borderRadius: 999,
-                            backgroundColor: alpha(tone, 0.18),
-                            overflow: "hidden",
+                            p: 2.2,
+                            height: "100%",
+                            borderRadius: "20px",
+                            border: "1px solid",
+                            borderColor: isSelected
+                              ? tone
+                              : isDark
+                                ? "rgba(255, 255, 255, 0.1)"
+                                : "rgba(0, 0, 0, 0.08)",
+                            backgroundColor: isDark ? "#1c1c20" : "#ffffff",
+                            boxShadow: isSelected
+                              ? `0 0 0 1px ${tone}, 0 16px 34px -12px ${alpha(tone, 0.35)}`
+                              : "none",
+                            transition: "border-color 160ms ease, box-shadow 160ms ease",
                           }}
                         >
+                          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Box
+                                sx={{
+                                  width: 10,
+                                  height: 10,
+                                  borderRadius: "50%",
+                                  backgroundColor: tone,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                                {item.cluster}
+                              </Typography>
+                            </Stack>
+                            <Chip
+                              label={`${item.customers.toLocaleString()}`}
+                              size="small"
+                              sx={{
+                                height: 22,
+                                fontSize: 11.5,
+                                bgcolor: alpha(tone, 0.14),
+                                color: tone,
+                                fontWeight: 700,
+                                borderRadius: "8px",
+                              }}
+                            />
+                          </Stack>
+
+                          <Typography variant="h4" sx={{ mt: 1.5, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                            {item.customers.toLocaleString()}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Customers assigned to this cluster
+                          </Typography>
+
                           <Box
                             sx={{
-                              width: `${ratio}%`,
-                              height: "100%",
+                              mt: 1.5,
+                              height: 6,
                               borderRadius: 999,
-                              background: `linear-gradient(90deg, ${alpha(tone, 0.95)}, ${alpha(tone, 0.55)})`,
+                              backgroundColor: alpha(tone, 0.16),
+                              overflow: "hidden",
                             }}
-                          />
-                        </Box>
+                          >
+                            <Box
+                              sx={{
+                                width: `${ratio}%`,
+                                height: "100%",
+                                borderRadius: 999,
+                                background: `linear-gradient(90deg, ${tone}, ${alpha(tone, 0.65)})`,
+                              }}
+                            />
+                          </Box>
 
-                        <Stack direction="row" justifyContent="space-between" sx={{ mt: 1.3 }}>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">
-                              High Risk
-                            </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                              {item.highRisk}
-                            </Typography>
-                          </Box>
-                          <Box sx={{ textAlign: "right" }}>
-                            <Typography variant="caption" color="text.secondary">
-                              Monetary
-                            </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                              {formatCurrency(item.totalMonetary)}
-                            </Typography>
-                          </Box>
-                        </Stack>
-                      </Paper>
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            sx={{
+                              mt: 1.6,
+                              pt: 1.3,
+                              borderTop: `1px solid ${theme.palette.divider}`,
+                            }}
+                          >
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">
+                                High Risk
+                              </Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                                {item.highRisk.toLocaleString()}
+                              </Typography>
+                            </Box>
+                            <Box sx={{ textAlign: "right" }}>
+                              <Typography variant="caption" color="text.secondary">
+                                Monetary
+                              </Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                                {formatCurrency(item.totalMonetary)}
+                              </Typography>
+                            </Box>
+                          </Stack>
+                        </Paper>
+                      </TiltedCard>
                     </Grid>
                   );
                 })}

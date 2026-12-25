@@ -132,6 +132,20 @@ export const getAnalysisResults = async ({ clusterBy = "default", clusterCount =
   return data;
 };
 
+export const getAnalysisPoints = async ({ clusterBy = "default", clusterCount = 0 } = {}) => {
+  const { data } = await api.get(
+    "/analyze/points",
+    {
+      ...getRequestConfigWithDataset({
+        clusterBy,
+        clusterCount,
+      }),
+      timeout: 300000,
+    }
+  );
+  return data;
+};
+
 export const getClusteringOutput = async ({ clusterBy = "default", clusterCount = 0 } = {}) => {
   const { data } = await api.get(
     "/results",
