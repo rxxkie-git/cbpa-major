@@ -10,6 +10,31 @@ html {
   scroll-behavior: smooth;
 }
 
+@property --a1 {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html.vt-radar::view-transition-old(root),
+html.vt-radar::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.vt-radar::view-transition-new(root) {
+  mask-image: conic-gradient(
+    from 0deg at 50% 50%,
+    #000 var(--a1),
+    transparent calc(var(--a1) + 0.4deg)
+  );
+  -webkit-mask-image: conic-gradient(
+    from 0deg at 50% 50%,
+    #000 var(--a1),
+    transparent calc(var(--a1) + 0.4deg)
+  );
+}
+
 body {
   margin: 0;
   font-family: "Manrope", sans-serif;
