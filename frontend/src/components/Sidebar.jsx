@@ -28,10 +28,12 @@ import "./DataHubGate.css";
 
 const branchedNavigationItems = [
   {
-    label: "Data Upload",
+    label: "Data Hub",
     icon: Database01Icon,
     children: [
-      { value: "/upload", label: "Data Hub", icon: CloudUploadIcon },
+      { value: "/upload?tab=customer", label: "Customer Data", icon: UserGroupIcon },
+      { value: "/upload?tab=product", label: "Product Data", icon: PackageIcon },
+      { value: "/upload?tab=orders", label: "Order Analytics", icon: ShoppingCart01Icon },
       { value: "/preview", label: "Data Preview", icon: Table01Icon },
     ],
   },
@@ -160,7 +162,11 @@ const SidebarContent = ({ onNavigate }) => {
           items={branchedNavigationItems}
           defaultOpen={[0, 1, 2, 3]}
           defaultActive="/dashboard"
-          activeValue={location.pathname}
+          activeValue={
+            location.pathname === "/upload"
+              ? `/upload?tab=${new URLSearchParams(location.search).get("tab") || "customer"}`
+              : location.pathname
+          }
           onSelect={(value) => {
             navigate(value);
             onNavigate?.();

@@ -296,50 +296,166 @@ const Results = () => {
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <Paper sx={{ p: 2.5, height: "100%" }}>
-            <Stack direction="row" spacing={1.4} alignItems="center">
-              <HubRoundedIcon color="primary" />
-              <Box>
-                <Typography variant="subtitle2" color="text.secondary">
-                  Number of Clusters
+          <TiltedCard
+            containerWidth="100%"
+            containerHeight="100%"
+            rotateAmplitude={6}
+            scaleOnHover={1.02}
+            glare={0.25}
+            shadow={0.25}
+            borderRadius="16px"
+            showTooltip={false}
+            backContent={
+              <Paper
+                sx={{
+                  p: 2.5,
+                  minHeight: 148,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    How Number of Clusters is Calculated
+                  </Typography>
+                  <Chip size="small" label={`K = ${data.totalClusters}`} color="primary" variant="outlined" />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontSize: 12.5, lineHeight: 1.45 }}>
+                  Count of distinct customer groups formed by K-Means clustering on standardized RFM features (
+                  {clusterBy === "default" ? "Recency, Frequency & Monetary" : clusterBy}), assigning each customer to its nearest centroid.
                 </Typography>
-                <Typography variant="h4">{data.totalClusters}</Typography>
-              </Box>
-            </Stack>
-          </Paper>
+              </Paper>
+            }
+          >
+            <Paper sx={{ p: 2.5, minHeight: 148, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <Stack direction="row" spacing={1.4} alignItems="center">
+                <HubRoundedIcon color="primary" />
+                <Box>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Number of Clusters
+                  </Typography>
+                  <Typography variant="h4">{data.totalClusters}</Typography>
+                </Box>
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, opacity: 0.75 }}>
+                Click card to see how it&apos;s calculated
+              </Typography>
+            </Paper>
+          </TiltedCard>
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <Paper sx={{ p: 2.5, height: "100%" }}>
-            <Stack direction="row" spacing={1.4} alignItems="center">
-              <AutoAwesomeRoundedIcon color="secondary" />
-              <Box>
-                <Typography variant="subtitle2" color="text.secondary">
-                  Optimal K
+          <TiltedCard
+            containerWidth="100%"
+            containerHeight="100%"
+            rotateAmplitude={6}
+            scaleOnHover={1.02}
+            glare={0.25}
+            shadow={0.25}
+            borderRadius="16px"
+            showTooltip={false}
+            backContent={
+              <Paper
+                sx={{
+                  p: 2.5,
+                  minHeight: 148,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    How Optimal K is Calculated
+                  </Typography>
+                  <Chip size="small" label={`Best K = ${data.optimalK}`} color="secondary" variant="outlined" />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontSize: 12.5, lineHeight: 1.45 }}>
+                  Selected by testing candidate cluster counts with the Elbow Method (within-cluster inertia) and Silhouette analysis to balance compact groups with clear separation.
                 </Typography>
-                <Typography variant="h4">{data.optimalK}</Typography>
-              </Box>
-            </Stack>
-          </Paper>
+              </Paper>
+            }
+          >
+            <Paper sx={{ p: 2.5, minHeight: 148, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <Stack direction="row" spacing={1.4} alignItems="center">
+                <AutoAwesomeRoundedIcon color="secondary" />
+                <Box>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    Optimal K
+                  </Typography>
+                  <Typography variant="h4">{data.optimalK}</Typography>
+                </Box>
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, opacity: 0.75 }}>
+                Click card to see how it&apos;s calculated
+              </Typography>
+            </Paper>
+          </TiltedCard>
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <Paper sx={{ p: 2.5, height: "100%" }}>
-            <Stack direction="row" spacing={1.4} alignItems="center">
-              <SpeedRoundedIcon color="success" />
-              <Box sx={{ flexGrow: 1 }}>
-                <Typography variant="subtitle2" color="text.secondary">
-                  Silhouette Score
+          <TiltedCard
+            containerWidth="100%"
+            containerHeight="100%"
+            rotateAmplitude={6}
+            scaleOnHover={1.02}
+            glare={0.25}
+            shadow={0.25}
+            borderRadius="16px"
+            showTooltip={false}
+            backContent={
+              <Paper
+                sx={{
+                  p: 2.5,
+                  minHeight: 148,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    How Silhouette Score is Calculated
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={`${Number(data.silhouetteScore || 0).toFixed(2)} / 1.00`}
+                    color="success"
+                    variant="outlined"
+                  />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontSize: 12.5, lineHeight: 1.45 }}>
+                  Mean of (b − a) / max(a, b) across all customers, where a is intra-cluster distance and b is nearest-cluster distance. Ranges from −1 to +1 (higher means cleaner separation).
                 </Typography>
-                <Typography variant="h4">{data.silhouetteScore}</Typography>
+              </Paper>
+            }
+          >
+            <Paper sx={{ p: 2.5, minHeight: 148, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <Box>
+                <Stack direction="row" spacing={1.4} alignItems="center">
+                  <SpeedRoundedIcon color="success" />
+                  <Box sx={{ flexGrow: 1 }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Silhouette Score
+                    </Typography>
+                    <Typography variant="h4">{data.silhouetteScore}</Typography>
+                  </Box>
+                </Stack>
+                <LinearProgress
+                  variant="determinate"
+                  value={data.silhouetteScore * 100}
+                  sx={{ mt: 1.5, height: 10, borderRadius: 999 }}
+                />
               </Box>
-            </Stack>
-            <LinearProgress
-              variant="determinate"
-              value={data.silhouetteScore * 100}
-              sx={{ mt: 2, height: 10, borderRadius: 999 }}
-            />
-          </Paper>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 1, opacity: 0.75 }}>
+                Click card to see how it&apos;s calculated
+              </Typography>
+            </Paper>
+          </TiltedCard>
         </Grid>
 
         <Grid item xs={12} lg={4}>

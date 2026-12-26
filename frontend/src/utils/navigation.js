@@ -84,7 +84,7 @@ const routeDetails = {
   },
   "/upload": {
     title: "Data Hub",
-    subtitle: "Centralized ingestion for customers, products, and inventory.",
+    subtitle: "Upload customer, product, and order datasets.",
   },
   "/orders": {
     title: "Orders Management",

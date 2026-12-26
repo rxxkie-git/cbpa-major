@@ -4,9 +4,9 @@ import TableChartRoundedIcon from "@mui/icons-material/TableChartRounded";
 import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
 import {
   Box,
-  Button,
+  Chip,
+  Collapse,
   Grid,
-  Paper,
   Stack,
   Typography,
 } from "@mui/material";
@@ -40,6 +40,7 @@ const CustomerUploadTab = () => {
   const [uploadStatus, setUploadStatus] = useState("");
   const [error, setError] = useState("");
   const [response, setResponse] = useState(null);
+  const [activeTip, setActiveTip] = useState(null);
 
   const handleFileSelect = (selected) => {
     if (!selected) {
@@ -93,7 +94,7 @@ const CustomerUploadTab = () => {
 
   return (
     <Grid container spacing={3}>
-      <Grid item xs={12} lg={7}>
+      <Grid item xs={12}>
         <UploadZone
           file={file}
           isUploading={isUploading}
@@ -105,40 +106,35 @@ const CustomerUploadTab = () => {
           description="Upload CSV files or all 5 datasets (df_Customers, df_Orders, df_OrderItems, df_Payments, df_Products) as a folder or zip"
           uploadButtonLabel="Upload & Run Analytics"
         />
-      </Grid>
 
-      <Grid item xs={12} lg={5}>
-        <div className="dh-card" style={{ height: "100%" }}>
-          <div className="dh-card__inner" style={{ height: "100%" }}>
-            <Typography sx={{ fontSize: 16, fontWeight: 620, letterSpacing: "-0.02em" }}>
-              Upload workflow
-            </Typography>
-            <Typography className="dh-muted" sx={{ fontSize: 13, mt: 0.7, lineHeight: 1.45 }}>
-              Upload individual transaction files, all 5 dataset CSVs together, or select the entire folder.
-              The backend links customer profiles, order timestamps, payment values, and order items into full RFM metrics.
-            </Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+          {uploadChecklist.map((item) => {
+            const Icon = item.icon;
+            const selected = activeTip === item.title;
+            return (
+              <Chip
+                key={item.title}
+                icon={<Icon sx={{ fontSize: 16 }} />}
+                label={item.title}
+                clickable
+                variant={selected ? "filled" : "outlined"}
+                color={selected ? "primary" : "default"}
+                onClick={() => setActiveTip(selected ? null : item.title)}
+                sx={{ borderRadius: "10px", fontWeight: 600 }}
+              />
+            );
+          })}
+        </Stack>
 
-            <Stack spacing={1} sx={{ mt: 2 }}>
-              {uploadChecklist.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <div key={item.title} className="dh-checklist-item">
-                    <Icon sx={{ color: "var(--ag-folder)", fontSize: 20, mt: 0.2 }} />
-                    <Box>
-                      <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>
-                        {item.title}
-                      </Typography>
-                      <Typography className="dh-muted" sx={{ fontSize: 12.5, mt: 0.35, lineHeight: 1.4 }}>
-                        {item.detail}
-                      </Typography>
-                    </Box>
-                  </div>
-                );
-              })}
-            </Stack>
-          </div>
-        </div>
+        <Collapse in={Boolean(activeTip)}>
+          <Box className="dh-card" sx={{ mt: 1.5 }}>
+            <Box className="dh-card__inner" sx={{ py: 1.5, px: 2 }}>
+              <Typography sx={{ fontSize: 13, color: "var(--ag-muted)" }}>
+                {uploadChecklist.find((i) => i.title === activeTip)?.detail}
+              </Typography>
+            </Box>
+          </Box>
+        </Collapse>
       </Grid>
 
       {response ? (
